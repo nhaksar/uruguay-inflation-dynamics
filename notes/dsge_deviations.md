@@ -51,7 +51,14 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
 
 ## Estimation
 
-28. **Mode by csminwel, then random-walk Metropolis–Hastings with 2 chains.** Brooks–Gelman diagnostics are computed in `src/06_dsge_export.py`. The paper ran MH only for IRF bands and reports no convergence diagnostics.
+28. **Mode by csminwel, then two-stage random-walk Metropolis–Hastings with 2 chains.**
+    The paper ran MH only for IRF bands and reports no convergence diagnostics.
+    - Stage 1 (`dynare/run_all.sh`): 100,000 draws per chain, proposal scaled from the inverse Hessian at the mode.
+      For the Taylor baseline this stage did not converge (two-chain max PSRF 1.17, MPSRF 1.75 on the second half of each chain), because the 40-parameter posterior mixes slowly.
+    - Stage 2 (`dynare/run_extend.sh`): each chain continues for 150,000 draws, using the covariance of the stage-1 draws as the proposal (Dynare `load_mh_file` with `use_mh_covariance_matrix`).
+      Only the stage-2 draws are kept (`mh_drop` = 0.4 of 250,000).
+    - Priors, model and data are unchanged between stages.
+      Brooks–Gelman PSRF and MPSRF on the kept draws are computed in `src/06_dsge_export.py` and reported as pass or fail at 1.1.
 
 ## Galí–Monacelli benchmark (`dynare/gm/gm.mod`)
 

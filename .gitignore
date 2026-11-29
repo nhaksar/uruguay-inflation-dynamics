@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+
+# Data stays out of git: fetch with `make download`, rebuild with `make data`
+data/raw/
+data/processed/
+dynare/common/observables_*.m
+dynare/basal/basal_data.m
+output/dsge/observables_demeaned.csv
+output/data/cpi_item_classification.csv
+
+# Dynare working and large files
+dynare/build/
+dynare/basal/+basal/
+dynare/basal/basal/
+output/dsge/**/dynare_results.mat
+output/dsge/**/irf_draws_cumulative.csv

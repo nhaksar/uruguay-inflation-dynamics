@@ -1,0 +1,44 @@
+{
+  "lag_choice": {
+    "aic": 3,
+    "bic": 1,
+    "hq": 3
+  },
+  "lags_used": 3,
+  "baseline": {
+    "accepted": 322,
+    "lags": 3,
+    "n_obs": 257,
+    "sample": [
+      "2005-01-01",
+      "2026-08-01"
+    ]
+  },
+  "bic_lags": {
+    "accepted": 500,
+    "lags": 1,
+    "n_obs": 259,
+    "sample": [
+      "2005-01-01",
+      "2026-08-01"
+    ]
+  },
+  "post2007": {
+    "accepted": 194,
+    "lags": 3,
+    "n_obs": 225,
+    "sample": [
+      "2007-09-01",
+      "2026-08-01"
+    ]
+  },
+  "tbill_rate": {
+    "accepted": 487,
+    "lags": 3,
+    "n_obs": 210,
+    "sample": [
+      "2008-12-01",
+      "2026-08-01"
+    ]
+  }
+}

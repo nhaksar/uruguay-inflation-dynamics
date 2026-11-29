@@ -1,0 +1,167 @@
+# Every raw download. `src/01_download.py` saves each response byte-for-byte to
+# data/raw/<dest> and records URL, timestamp, size and SHA-256 in data/raw/MANIFEST.csv.
+# method: get (default) | post_form (BCU SharePoint list handler)
+# accept: optional Accept header (SDMX APIs)
+# min_bytes: smaller responses are treated as failures (catches HTML error pages)
+
+bcu:
+  - id: bcu_expect_analysts
+    url: "https://www.bcu.gub.uy/Politica-Economica-y-Mercados/Expectativas para la inflacin y la economa/IEES05I2.xlsx"
+    dest: bcu/IEES05I2_expectativas_analistas.xlsx
+  - id: bcu_m1
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Principales-Agregados-Monetarios/pmam03d.xls"
+    dest: bcu/pmam03d_agregados_monetarios.xls
+  - id: bcu_tcre
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Indice_Cambio_Real/TCRE.xls"
+    dest: bcu/TCRE_tipo_cambio_real_efectivo.xls
+  - id: bcu_fx_market_daily
+    url: "https://www.bcu.gub.uy/Politica-Economica-y-Mercados/Mercado de Cambios/Informe_web_serie.xlsx"
+    dest: bcu/Informe_web_serie_mercado_cambios.xlsx
+  - id: bcu_na_b05_gdp_k
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/cuadro_131t.xls"
+    dest: bcu/cn_base2005_cuadro_131t_pib_k.xls
+  - id: bcu_na_b05_gdp_sa
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/cuadro_133t.xls"
+    dest: bcu/cn_base2005_cuadro_133t_ivf_desest.xls
+  - id: bcu_na_b05_exp_k
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/cuadro_110t.xls"
+    dest: bcu/cn_base2005_cuadro_110t_gasto_k.xls
+  - id: bcu_na_b05_exp_k_old
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/cuadro_104t.xls"
+    dest: bcu/cn_base2005_cuadro_104t_gasto_k.xls
+  - id: bcu_na_b05_ind_k
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/cuadro_107t.xls"
+    dest: bcu/cn_base2005_cuadro_107t_industrias_k.xls
+  - id: bcu_na_b05_ind_k_old
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/cuadro_101t.xls"
+    dest: bcu/cn_base2005_cuadro_101t_industrias_k.xls
+  - id: bcu_na_b16_exp_k
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/1. Gasto_K.xlsx"
+    dest: bcu/cn_base2016_gasto_k.xlsx
+  - id: bcu_na_b16_exp_c
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/2. Gasto_C.xlsx"
+    dest: bcu/cn_base2016_gasto_corriente.xlsx
+  - id: bcu_na_b16_ind_k
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/1. Actividades_K.xlsx"
+    dest: bcu/cn_base2016_actividades_k.xlsx
+  - id: bcu_na_b16_sa
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Cuentas Nacionales/5. Desestacionalizado.xlsx"
+    dest: bcu/cn_base2016_desestacionalizado.xlsx
+  - id: bcu_imae
+    url: "https://www.bcu.gub.uy/_layouts/15/BCU.Portal2016/BCUListasHandler.ashx"
+    method: post_form
+    form: {draw: "1", start: "0", length: "1000", siteUrl: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/", listName: IMAE, viewName: Todos, viewAvanzada: "", linkedTitleUrl: "", targetUrl: _self, colorearNuevos: "false", colorNuevo: "", filters: "[]", userSort: "false"}
+    dest: bcu/imae_lista.json
+  - id: bcu_import_prices
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/ComercioExterior_ICB/web_imp_gce_ip.xls"
+    dest: bcu/web_imp_gce_ip_precios_importacion.xls
+  - id: bcu_export_prices
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/ComercioExterior_ICB/web_exp_ciiu_ip.xls"
+    dest: bcu/web_exp_ciiu_ip_precios_exportacion.xls
+  - id: bcu_export_volume
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/ComercioExterior_ICB/web_exp_ciiu_ivf.xls"
+    dest: bcu/web_exp_ciiu_ivf_volumen_exportacion.xls
+  - id: bcu_exports_by_ciiu
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/ComercioExterior_ICB/exp_ciiu_val.xls"
+    dest: bcu/exp_ciiu_val_exportaciones_ciiu.xls
+  - id: bcu_ipom_chart_data
+    url: "https://www.bcu.gub.uy/Politica-Economica-y-Mercados/Reportes de Poltica Monetaria/datos-graficos_IPOM_2026.III.xlsm"
+    dest: bcu/datos_graficos_IPOM_2026_III.xlsm
+  - id: bcu_exports_by_country
+    url: "https://www.bcu.gub.uy/Estadisticas-e-Indicadores/ComercioExterior_ICB/exp_pais_val.xls"
+    dest: bcu/exp_pais_val_exportaciones_destino.xls
+
+ine:
+  - id: ine_cpi_headline_b10
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/Base Diciembre 2010=100/IPC gral var M_B10.xls"
+    dest: ine/ipc_general_1937_2022_base2010.xls
+  - id: ine_cpi_headline_b22
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/Base Octubre 2022=100/IPC gral y variaciones_base 2022.xlsx"
+    dest: ine/ipc_general_base2022.xlsx
+  - id: ine_cpi_items_b97
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/Base Marzo 1997=100/IPC 5 gral rubagsubarfa M (1).xls"
+    dest: ine/ipc_articulos_1997_2010_base1997.xls
+  - id: ine_cpi_items_b10
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/Base Diciembre 2010=100/IPC 2 gral rubsubinc MB10.xls"
+    dest: ine/ipc_productos_2011_2022_base2010.xls
+  - id: ine_cpi_items_b22
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/Base Octubre 2022=100/SERIE PAÍS_DivGrCLScPr_Desde Octubre 2022.xlsx"
+    dest: ine/ipc_productos_desde2022_base2022.xlsx
+  - id: ine_cpi_core_b22
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/Base Octubre 2022=100/IPC_Cuadro_inflación subyacente.xlsx"
+    dest: ine/ipc_subyacente_transable_base2022.xlsx
+  - id: ine_cpi_core_note
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/IPC/Nota metodológica IPC Subyacente Transable y No Transable.pdf"
+    dest: ine/nota_metodologica_ipc_subyacente_transable.pdf
+  - id: ine_wages
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IMS/Base Julio 2008=100/IMS C1 Gral P-P M emp B08.xls"
+    dest: ine/ims_general_privado_publico_base2008.xls
+  - id: ine_unemployment
+    url: "https://www5.ine.gub.uy/documents/DemografíayEESS/SERIES Y OTROS/ECH/Series históricas/Actividad, empleo y desempleo/ECH0013.xlsx"
+    dest: ine/ech0013_tasa_desempleo.xlsx
+  - id: ine_ivfim_b06
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IVFIM/Base 2006=100/IVFIM_IVF_B06.xls"
+    dest: ine/ivfim_base2006.xls
+  - id: ine_ivfim_b18
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IVFIM/Base 2018 = 100/IVF_DIFUSION.xlsx"
+    dest: ine/ivfim_base2018.xlsx
+  - id: ine_expect_firms
+    url: "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/EEE/Serie EEE.xlsx"
+    dest: ine/eee_expectativas_empresarios.xlsx
+
+imf:
+  - id: imf_mfs_ir_ury
+    url: "https://api.imf.org/external/sdmx/2.1/data/IMF.STA,MFS_IR/URY..M?startPeriod=2000"
+    accept: "application/vnd.sdmx.data+csv;version=1.0.0"
+    dest: imf/mfs_ir_uruguay.csv
+  - id: imf_mfs_ir_usa
+    url: "https://api.imf.org/external/sdmx/2.1/data/IMF.STA,MFS_IR/USA..M?startPeriod=2000"
+    accept: "application/vnd.sdmx.data+csv;version=1.0.0"
+    dest: imf/mfs_ir_usa.csv
+
+bis:
+  - id: bis_fx
+    url: "https://stats.bis.org/api/v1/data/WS_XRU/M.UY+BR+AR+CN+XM.UYU+BRL+ARS+CNY+EUR.A?format=csv&startPeriod=2000-01"
+    dest: bis/ws_xru_fx_monthly_avg.csv
+  - id: bis_cpi
+    url: "https://stats.bis.org/api/v1/data/WS_LONG_CPI/M.US+BR+AR+CN+XM.628?format=csv&startPeriod=2000-01"
+    dest: bis/ws_long_cpi.csv
+  - id: bis_policy_rates
+    url: "https://stats.bis.org/api/v1/data/WS_CBPOL/M.US+BR?format=csv&startPeriod=2000-01"
+    dest: bis/ws_cbpol.csv
+
+oecd:
+  - id: oecd_qna_levels
+    url: "https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA,1.1/Q.Y.USA+BRA+ARG.S1.S1.B1GQ._Z._Z._Z..LR..?startPeriod=2000-Q1&dimensionAtObservation=AllDimensions"
+    accept: "application/vnd.sdmx.data+csv; charset=utf-8"
+    dest: oecd/qna_gdp_volume_usa_bra_arg.csv
+  - id: oecd_g20_growth
+    url: "https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_G20,1.1/all?startPeriod=2000-Q1&dimensionAtObservation=AllDimensions"
+    accept: "application/vnd.sdmx.data+csv; charset=utf-8"
+    dest: oecd/qna_g20_real_gdp_growth.csv
+
+ecb:
+  - id: ecb_ea_gdp
+    url: "https://data-api.ecb.europa.eu/service/data/MNA/Q.Y.I9.W2.S1.S1.B.B1GQ._Z._Z._Z.EUR.LR.N?format=csvdata&startPeriod=2000-Q1"
+    dest: ecb/mna_euro_area_gdp_volume.csv
+
+brazil:
+  - id: bcb_ipca
+    url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=01/01/2000&dataFinal=31/12/2030"
+    dest: bcb/sgs433_ipca_var_mensal.json
+  - id: bcb_ibcbr_sa
+    url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.24364/dados?formato=json&dataInicial=01/01/2000&dataFinal=31/12/2030"
+    dest: bcb/sgs24364_ibcbr_dessaz.json
+
+argentina:
+  - id: indec_emae_sa
+    url: "https://apis.datos.gob.ar/series/api/series/?ids=143.3_NO_PR_2004_A_31&format=csv&limit=1000&start_date=2000-01-01"
+    dest: indec/emae_desestacionalizado.csv
+
+commodities:
+  - id: wb_pink_sheet
+    url: "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx"
+    dest: worldbank/CMO-Historical-Data-Monthly.xlsx
+  - id: eia_brent
+    url: "https://www.eia.gov/dnav/pet/hist_xls/RBRTEm.xls"
+    dest: eia/RBRTEm_brent_monthly.xls

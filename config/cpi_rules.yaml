@@ -1,0 +1,53 @@
+# Ordered rules mapping CPI items to Basal et al. (2016) groups. First match wins.
+# Regexes run on accent-stripped lower-case text:
+#   name: the item's own name; path: ancestor names + item name; code: COICOP-style prefixes.
+#   not_name: exclusion regex on the item name.
+# Items that match nothing are "F" (other tradables).
+# The rules mirror INE's base-2022 lists (Nota metodologica IPC Subyacente, Transable y No Transable).
+# src/02_build_data.py scores them against those lists and writes the result to output/data/.
+
+rules:
+  # ---------------- FVA: fresh fruit and vegetables ----------------
+  - {group: FVA, code: ["0116", "01160"], not_name: "almibar|secas?|congelad|enlatad|conserva|mermelad|jugo|pulpa|frutos secos|nuez|mani|pasas"}
+  - {group: FVA, path: "frutas frescas", not_name: "almibar"}
+  - {group: FVA, code: ["01171", "01172"]}
+  - {group: FVA, code: ["0117"], not_name: "pulpa|conserva|enlatad|congelad|frit|copetin|lata|seca|arveja|lentej|poroto|garbanzo|choclo en|palmito|aceituna|salsa|pure"}
+  - {group: FVA, path: "verduras legumbres y tuberc", not_name: "pulpa|palmito|arveja|lentej|congelad|conserva"}
+  # ---------------- FVA: administered and regulated prices ----------------
+  - {group: FVA, name: "^leche (comun )?(entera|descremada|comun)", not_name: "ultra|chocolat|cultivad|vitamin|polvo|larga"}
+  - {group: FVA, name: "cigarrill|tabaco|papel para cigarr"}
+  - {group: FVA, name: "agua corriente|suministro de agua", not_name: "gastos comunes"}
+  - {group: FVA, name: "tributos domiciliarios|impuestos domiciliario|tarifa de saneamiento", not_name: "gastos comunes"}
+  - {group: FVA, name: "electricidad|energia electrica"}
+  - {group: FVA, name: "gas por (red|caneria)|supergas|garrafa|kerosene"}
+  - {group: FVA, name: "^nafta|gas ?oil|combustible para aut"}
+  - {group: FVA, name: "tickets?|ordenes|cuota mutual"}
+  - {group: FVA, name: "peaje|patente|licencia de conducir"}
+  - {group: FVA, name: "boleto|omnibus|taxi|transporte de pasajeros con chofer|interdepartamental|suburban", not_name: "barco|combinado"}
+  - {group: FVA, name: "telefonia|servicio telefonico|telefono publico|conexion a internet|servicio de internet"}
+  - {group: FVA, name: "juegos? de azar|quiniela"}
+  - {group: FVA, name: "pasaporte"}
+  # ---------------- H: non-tradables (goods INE treats as non-tradable) ----------------
+  - {group: H, name: "^pan (flauta|catalan|porteno)|galleta de campana|^bizcochos|galletas? malteada|masitas|masas secas|^sandwiches?( por ciento)?$|pan rallado|factura comun"}
+  - {group: H, name: "pastas frescas|tallarines|ravioles"}
+  - {group: H, name: "arena|portland|yeso|enduido"}
+  - {group: H, name: "libros? de ensenanza|suscripcion a periodicos|^diarios$"}
+  # ---------------- H: meals and drinks away from home ----------------
+  - {group: H, code: ["1111", "1112"]}
+  - {group: H, path: "comidas elaboradas|desayuno merienda|comidas a base de|fuera del hog"}
+  - {group: H, path: "^alimentos y bebidas bebidas"}
+  # ---------------- CL: tradable meat and dairy ----------------
+  - {group: CL, code: ["0112"]}
+  - {group: CL, code: ["01141", "01142", "01143", "01144", "01145", "01146", "01147"], not_name: "huevo"}
+  - {group: CL, path: "carne vacuna|carne de cerdo|carne de ave|conservas de carnes|lacteos", not_name: "helado|huevo"}
+  # ---------------- H: services ----------------
+  - {group: H, name: "alquiler(es)? de (la )?vivienda|^alquileres$|gastos comunes|vigilancia"}
+  - {group: H, name: "albanil|servicio de pintura|sanitaria|mantenimiento de ins|reparacion|arreglo|confeccion"}
+  - {group: H, name: "servicios? domestic|acompanante|lavanderia|tintoreria|limpieza de ropa"}
+  - {group: H, name: "medico|odontolog|analisis de sangre|sicolog|psicolog|homeopat|medicina no tradicional|tratamiento|internacion|emergencia|servicios integrales|seguros integrales|residenciales|examenes clinicos"}
+  - {group: H, name: "chapa y pintura|auxilio|reparaciones mecanicas|lavado|gomeria|afinacion|estacionamiento|cochera|transporte escolar"}
+  - {group: H, name: "tv cable|servicios? (de )?veterinari|^veterinario$|club deportivo|gimnasio|^cine$|entrada al cine|discoteca|espectaculos|alquiler de (canchas|video|dvd)"}
+  - {group: H, name: "ensenanza|cursos|clases particulares|idiomas"}
+  - {group: H, name: "seguro|servicios? bancari|pagos por servicios|tarjeta de credito"}
+  - {group: H, name: "abogad|escriban|funebre|peluquer|manicur|depilaci|fotocopias"}
+  - {group: H, name: "^comedor(es)?$|almuerzo en colegio"}

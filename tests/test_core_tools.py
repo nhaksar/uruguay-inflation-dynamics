@@ -1,0 +1,73 @@
+"""Behavioural tests for parsing, VAR, LP and convergence helpers (no network or raw files needed)."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from lib.common import parse_month, parse_quarter_label
+from lib.cpi_aggregate import aggregate, chain
+from lib.lp_tools import iv_hac
+from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
+
+
+@pytest.mark.parametrize("label, expected", [
+    ("Set-26", "2026-09-01"), ("Enero 2011", "2011-01-01"), ("Marzo 2018 (1)", "2018-03-01"),
+    ("Ene.2017", "2017-01-01"), (pd.Timestamp("2020-02-15"), "2020-02-01"),
+])
+def test_parse_month_should_return_month_start_for_spanish_labels(label, expected):
+    assert parse_month(label) == pd.Timestamp(expected)
+
+
+def test_parse_month_should_return_none_for_non_dates():
+    assert parse_month("Prom. 1/2002") is None
+
+
+def test_parse_quarter_label_should_read_bcu_typo_202I_as_2021():
+    assert parse_quarter_label("III 202I*") == pd.Period("2021Q3", "Q")
+
+
+def test_aggregate_should_equal_weighted_mean_of_members():
+    idx = pd.DataFrame({"a": [100.0, 110.0], "b": [100.0, 90.0]})
+    result = aggregate(idx, pd.Series({"a": 0.75, "b": 0.25}), ["a", "b"])
+    assert result.tolist() == pytest.approx([100.0, 105.0])
+
+
+def test_chain_should_preserve_growth_rates_across_bases():
+    old = pd.DataFrame({"x": [100.0, 110.0]}, index=pd.to_datetime(["2010-11-01", "2010-12-01"]))
+    new = pd.DataFrame({"x": [100.0, 105.0]}, index=pd.to_datetime(["2010-12-01", "2011-01-01"]))
+    chained = chain([old, new])["x"]
+    assert chained.loc["2011-01-01"] == pytest.approx(110.0 * 1.05)
+
+
+def test_companion_irf_should_follow_ar1_decay():
+    irf = companion_irf(np.array([[0.5]]), np.array([[1.0]]), 3)
+    assert irf[:, 0, 0] == pytest.approx([1.0, 0.5, 0.25, 0.125])
+
+
+def test_fevd_shares_should_sum_to_one():
+    rng = np.random.default_rng(0)
+    shares = fevd(rng.standard_normal((5, 3, 3)))
+    assert shares.sum(axis=2) == pytest.approx(np.ones((5, 3)))
+
+
+def test_block_var_should_exclude_domestic_lags_from_foreign_equations():
+    rng = np.random.default_rng(1)
+    frame = pd.DataFrame(rng.standard_normal((200, 3)).cumsum(axis=0), columns=["f", "d1", "d2"])
+    fit = fit_block_var(frame, lags=2, n_foreign=1)
+    domestic_cols = [j * 3 + k for j in range(2) for k in (1, 2)]
+    assert np.all(fit.coefs[0, domestic_cols] == 0)
+
+
+def test_match_signs_should_flip_columns_to_meet_restrictions():
+    irf = np.zeros((2, 2, 2))
+    irf[:, :, 1] = [[-1.0, -2.0], [-1.0, -2.0]]  # column 1: both variables negative
+    assignment = match_signs(irf, {"shock": {"a": 1, "b": 1}}, ["a", "b"], n_foreign=1, horizons=1)
+    assert assignment == [(1, -1)]
+
+
+def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():
+    rng = np.random.default_rng(2)
+    x = np.column_stack([rng.standard_normal(300), np.ones(300)])
+    y = x @ np.array([2.0, 1.0]) + rng.standard_normal(300)
+    beta, _ = iv_hac(y, x, x, lags=2)
+    assert beta == pytest.approx(np.linalg.lstsq(x, y, rcond=None)[0])

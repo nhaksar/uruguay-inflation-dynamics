@@ -1,0 +1,87 @@
+# Metadata for every processed series. `src/02_build_data.py` checks that each column it writes
+# appears here, and `src/03_data_readme.py` renders data/README.md from this file, the raw MANIFEST
+# and the computed coverage. `sources` are ids from config/sources.yaml.
+# kind: published (as downloaded) | rebuilt (re-aggregated from published components) |
+#       spliced (two published bases linked) | derived (computed from several sources)
+
+monthly:
+  cpi_headline:      {label: "CPI, headline", sources: [ine_cpi_headline_b22], units: "index Oct-2022=100", kind: published,
+                      breaks: "Base changes Mar-1997, Dec-2010, Oct-2022 (INE links them in this file)."}
+  cpi_core_x:        {label: "Core CPI (IPCX: excl. fruit, vegetables, administered)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22, ine_cpi_core_note], units: "index", kind: rebuilt,
+                      breaks: "Rebuilt from item indices; chained at Dec-2010 and Oct-2022. Matches INE IPC-CE VFCTA from Nov-2022 (see output/data/cpi_validation.md)."}
+  cpi_tradable:      {label: "Tradable CPI (excl. FVA)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22, ine_cpi_core_note], units: "index", kind: rebuilt,
+                      breaks: "INE publishes tradable/non-tradable only from Nov-2022 (in HTML reports); this series is rebuilt with INE's base-2022 product lists and rules for earlier bases."}
+  cpi_nontradable:   {label: "Non-tradable CPI (excl. FVA)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22, ine_cpi_core_note], units: "index", kind: rebuilt, breaks: "As tradable CPI."}
+  cpi_fva:           {label: "CPI fruit, vegetables and administered (FVA)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22], units: "index", kind: rebuilt, breaks: "As tradable CPI."}
+  cpi_cl:            {label: "CPI meat and dairy (CL, tradable)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22], units: "index", kind: rebuilt, breaks: "As tradable CPI."}
+  cpi_f:             {label: "CPI other tradables (F = tradable minus CL)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22], units: "index", kind: rebuilt, breaks: "As tradable CPI."}
+  cpi_h:             {label: "CPI home goods (H = non-tradable)", sources: [ine_cpi_items_b97, ine_cpi_items_b10, ine_cpi_items_b22], units: "index", kind: rebuilt, breaks: "As tradable CPI."}
+  cpi_core_ine_vfcta: {label: "INE core CPI IPC-CE VFCTA (official)", sources: [ine_cpi_core_b22], units: "index Oct-2022=100", kind: published, breaks: "Starts Oct-2022."}
+  cpi_core_ine_vfc:  {label: "INE core CPI IPC-CE VFC (official; excl. fruit, veg., fuels)", sources: [ine_cpi_core_b22], units: "index Oct-2022=100", kind: published, breaks: "Starts Oct-2022."}
+  exp_analysts_12m:  {label: "Analysts' expected inflation, next 12 months (median)", sources: [bcu_expect_analysts], units: "% per year", kind: published,
+                      breaks: "Survey sample and timing changed over time; monthly survey."}
+  exp_analysts_24m:  {label: "Analysts' expected inflation, next 24 months (median)", sources: [bcu_expect_analysts], units: "% per year", kind: published, breaks: "Question added later than the 12-month question."}
+  exp_firms_12m:     {label: "Firms' expected inflation, next 12 months (median)", sources: [ine_expect_firms], units: "% per year", kind: published,
+                      breaks: "Public INE series starts Oct-2020; the BCU firm survey since 2009 used in the literature is not published."}
+  exp_firms_24m:     {label: "Firms' expected inflation, 12-24 months ahead (median)", sources: [ine_expect_firms], units: "% per year", kind: published, breaks: "Starts Oct-2020."}
+  ip_manuf:          {label: "Manufacturing volume index excl. refinery", sources: [ine_ivfim_b06, ine_ivfim_b18], units: "index 2018=100", kind: spliced,
+                      breaks: "Base 2006 (CIIU rev3) to Dec-2017 linked by growth rates to base 2018 (CIIU rev4) at Jan-2018. Not seasonally adjusted."}
+  imae:              {label: "IMAE monthly activity indicator", sources: [bcu_imae], units: "index 2016=100", kind: published, breaks: "Starts Jan-2016."}
+  imae_sa:           {label: "IMAE, seasonally adjusted (BCU)", sources: [bcu_imae], units: "index 2016=100", kind: published, breaks: "Starts Jan-2016."}
+  unemployment:      {label: "Unemployment rate, total country", sources: [ine_unemployment], units: "%", kind: published,
+                      breaks: "ECH methodology changes 2006 (national coverage), 2020-2021 (telephone survey during COVID)."}
+  wages_private:     {label: "Private-sector nominal wage index (IMS)", sources: [ine_wages], units: "index Jul-2008=100", kind: published,
+                      breaks: "Wage councils (Consejos de Salarios) reinstated 2005; adjustments cluster in Jan and Jul."}
+  fx_uyu_usd:        {label: "UYU per USD, monthly average", sources: [bis_fx], units: "UYU/USD", kind: published, breaks: "Free float since Jun-2002."}
+  reer_global:       {label: "Real effective exchange rate, global (BCU)", sources: [bcu_tcre], units: "index", kind: published, breaks: "Higher = real depreciation."}
+  rate_call:         {label: "Interbank overnight (call) rate", sources: [imf_mfs_ir_ury], units: "% per year", kind: published,
+                      breaks: "Near zero before Sep-2007 (no rate target); policy target Sep-2007 to Jun-2013 and from Sep-2020 (TPM)."}
+  rate_tbill:        {label: "Short-term peso T-bill / BCU bill yield (IMF MFS GSTBILY)", sources: [imf_mfs_ir_ury], units: "% per year", kind: published,
+                      breaks: "IMF does not document the instrument; closest public proxy for the paper's 30-day LRM rate."}
+  rate_policy:       {label: "Policy-stance rate, regime splice", sources: [imf_mfs_ir_ury], units: "% per year", kind: derived,
+                      breaks: "T-bill yield in money-aggregate regimes (to Aug-2007, Jul-2013 to Aug-2020), call rate in rate-target regimes. Level jumps at splice dates are listed in data/README.md."}
+  m1_prime_eom:      {label: "M1' (currency + demand + savings deposits in UYU), end of month", sources: [bcu_m1], units: "million UYU", kind: published,
+                      breaks: "Monthly averages are published only from 2010; end-of-month stocks used throughout for consistency."}
+  import_prices_usd: {label: "Import price index, total (USD)", sources: [bcu_import_prices], units: "index", kind: published, breaks: "Starts Jan-2006."}
+  export_prices_usd: {label: "Export price index, total (USD)", sources: [bcu_export_prices], units: "index", kind: published, breaks: "Starts Jan-2005."}
+  terms_of_trade:    {label: "Terms of trade (export / import price index)", sources: [bcu_export_prices, bcu_import_prices], units: "ratio x100", kind: derived, breaks: "Starts Jan-2006."}
+  pco_star_usd:      {label: "Export commodity prices: soy, rice, pulp/paper (Co)", sources: [bcu_export_prices, bcu_exports_by_ciiu], units: "index (USD)", kind: derived,
+                      breaks: "Geometric mean of BCU export price indices weighted by 2005-2024 average export values; wheat omitted (no separate value weight)."}
+  pcl_star_usd:      {label: "Export prices of meat and dairy (CL)", sources: [bcu_export_prices, bcu_exports_by_ciiu], units: "index (USD)", kind: derived,
+                      breaks: "Geometric mean of BCU export price indices 1511 (meat) and 1520 (dairy), export-value weights."}
+  brent_usd:         {label: "Brent crude, spot", sources: [eia_brent], units: "USD/bbl", kind: published, breaks: ""}
+  wb_beef_usd:       {label: "Beef price (World Bank)", sources: [wb_pink_sheet], units: "USD/kg", kind: published, breaks: ""}
+  wb_soybeans_usd:   {label: "Soybeans price (World Bank)", sources: [wb_pink_sheet], units: "USD/mt", kind: published, breaks: ""}
+  wb_wheat_usd:      {label: "Wheat US HRW price (World Bank)", sources: [wb_pink_sheet], units: "USD/mt", kind: published, breaks: ""}
+  wb_rice_usd:       {label: "Rice Thai 5% price (World Bank)", sources: [wb_pink_sheet], units: "USD/mt", kind: published, breaks: ""}
+  us_policy_rate:    {label: "Fed funds target (midpoint)", sources: [bis_policy_rates], units: "% per year", kind: published, breaks: "End of month."}
+  us_cpi:            {label: "US CPI", sources: [bis_cpi], units: "index", kind: published, breaks: ""}
+  br_policy_rate:    {label: "Brazil Selic target", sources: [bis_policy_rates], units: "% per year", kind: published, breaks: ""}
+  br_cpi:            {label: "Brazil CPI (IPCA)", sources: [bis_cpi], units: "index", kind: published, breaks: ""}
+  ar_cpi:            {label: "Argentina CPI", sources: [bis_cpi], units: "index", kind: published,
+                      breaks: "INDEC data for 2007-2015 are widely considered to understate inflation (IMF censure 2013)."}
+  cn_cpi:            {label: "China CPI", sources: [bis_cpi], units: "index", kind: published, breaks: ""}
+  ea_cpi:            {label: "Euro area HICP", sources: [bis_cpi], units: "index", kind: published, breaks: ""}
+  fx_brl_usd:        {label: "BRL per USD", sources: [bis_fx], units: "BRL/USD", kind: published, breaks: ""}
+  fx_ars_usd:        {label: "ARS per USD (official)", sources: [bis_fx], units: "ARS/USD", kind: published,
+                      breaks: "Official rate; capital controls 2011-2015 and 2019-2024 created parallel rates not captured here."}
+  fx_cny_usd:        {label: "CNY per USD", sources: [bis_fx], units: "CNY/USD", kind: published, breaks: ""}
+  fx_eur_usd:        {label: "EUR per USD", sources: [bis_fx], units: "EUR/USD", kind: published, breaks: ""}
+  br_ibc_sa:         {label: "Brazil IBC-Br activity, s.a.", sources: [bcb_ibcbr_sa], units: "index", kind: published, breaks: ""}
+  ar_emae_sa:        {label: "Argentina EMAE activity, s.a.", sources: [indec_emae_sa], units: "index 2004=100", kind: published, breaks: ""}
+  partner_cpi_usd:   {label: "Trade-partner prices in USD (pi*)", sources: [bis_cpi, bis_fx, bcu_exports_by_country], units: "index", kind: derived,
+                      breaks: "Partners: Brazil, Argentina, US, China, euro area (EU export share). Weights = previous-year export shares, as in Basal et al."}
+  partner_activity:  {label: "Regional activity, monthly (Brazil IBC-Br + Argentina EMAE)", sources: [bcb_ibcbr_sa, indec_emae_sa, bcu_exports_by_country], units: "index", kind: derived,
+                      breaks: "Previous-year export-share weights of Brazil and Argentina. US, euro area and China have no comparable free monthly activity series reachable from this pipeline (FRED is unreachable); the quarterly partner GDP covers them."}
+
+quarterly:
+  gdp:               {label: "Real GDP", sources: [bcu_na_b05_exp_k, bcu_na_b16_exp_k], units: "index 2016=100", kind: spliced,
+                      breaks: "Base 2005 to 2015Q4 linked by growth rates to base 2016 at 2016Q1. Not seasonally adjusted."}
+  gdp_sa:            {label: "Real GDP, seasonally adjusted (BCU)", sources: [bcu_na_b05_gdp_sa, bcu_na_b16_sa], units: "index 2016=100", kind: spliced, breaks: "As GDP."}
+  cons_private:      {label: "Real private consumption", sources: [bcu_na_b05_exp_k, bcu_na_b16_exp_k], units: "index 2016=100", kind: spliced, breaks: "As GDP; base 2016 includes NPISH with government."}
+  cons_gov:          {label: "Real government consumption", sources: [bcu_na_b05_exp_k, bcu_na_b16_exp_k], units: "index 2016=100", kind: spliced, breaks: "As GDP."}
+  gfcf:              {label: "Real gross fixed capital formation", sources: [bcu_na_b05_exp_k, bcu_na_b16_exp_k], units: "index 2016=100", kind: spliced, breaks: "As GDP."}
+  exports:           {label: "Real exports of goods and services", sources: [bcu_na_b05_exp_k, bcu_na_b16_exp_k], units: "index 2016=100", kind: spliced, breaks: "As GDP."}
+  imports:           {label: "Real imports of goods and services", sources: [bcu_na_b05_exp_k, bcu_na_b16_exp_k], units: "index 2016=100", kind: spliced, breaks: "As GDP."}
+  partner_gdp:       {label: "Trade-partner real GDP (y*)", sources: [oecd_qna_levels, oecd_g20_growth, ecb_ea_gdp, bcu_exports_by_country], units: "index", kind: derived,
+                      breaks: "Export-weighted q/q growth of US, euro area, Brazil, Argentina, China; China enters from 2011Q1 (OECD q/q growth starts then)."}

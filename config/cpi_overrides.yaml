@@ -1,0 +1,10 @@
+# Manual CPI group assignments where INE's base-2022 lists or name matching are not enough.
+# Groups: FVA (fruit, vegetables, administered), CL (tradable meat & dairy), F (other tradables), H (non-tradables).
+# Keys for base2010/base1997 are item names as published (matched after accent/case normalisation).
+base2022:
+  "01113111": F   # Galletas integrales: absent from INE annexes; other packaged biscuits are tradable (Annex 2)
+base1997:
+  # Published only as an aggregate. In base 2010 the same expenditure is dominated by vehicle tax
+  # (patente) and tolls, both administered, so the aggregate is treated as administered.
+  "Otros Gastos De Transporte": FVA
+base2010: {}

@@ -6,6 +6,7 @@ import pytest
 
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
+from lib.lp_tools import iv_hac
 from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
 
 
@@ -62,3 +63,11 @@ def test_match_signs_should_flip_columns_to_meet_restrictions():
     irf[:, :, 1] = [[-1.0, -2.0], [-1.0, -2.0]]  # column 1: both variables negative
     assignment = match_signs(irf, {"shock": {"a": 1, "b": 1}}, ["a", "b"], n_foreign=1, horizons=1)
     assert assignment == [(1, -1)]
+
+
+def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():
+    rng = np.random.default_rng(2)
+    x = np.column_stack([rng.standard_normal(300), np.ones(300)])
+    y = x @ np.array([2.0, 1.0]) + rng.standard_normal(300)
+    beta, _ = iv_hac(y, x, x, lags=2)
+    assert beta == pytest.approx(np.linalg.lstsq(x, y, rcond=None)[0])

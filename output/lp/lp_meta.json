@@ -1,0 +1,7 @@
+{
+  "horizon": 24,
+  "control_lags": 6,
+  "hac_lags": "h+1",
+  "median_inflation_yoy_threshold": 7.484207372161308,
+  "post_tpm_date": "2020-09-01"
+}

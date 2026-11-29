@@ -1,0 +1,33 @@
+# Monetary and exchange-rate regime history used for documentation, the policy-rate splice and
+# regime dummies. Sources: BCU Informes de Politica Monetaria and Basal et al. (2016, pp. 25 and 31).
+regimes:
+  - name: "Crawling-band peg"
+    start: 1990-01
+    end: 2002-06
+    policy_instrument: none
+    note: "Exchange-rate band; abandoned in the June 2002 banking/currency crisis (peso floated 20-Jun-2002)."
+  - name: "Float, monetary-base targets"
+    start: 2002-07
+    end: 2004-12
+    policy_instrument: none
+    note: "Post-crisis stabilisation with base-money targets under an IMF programme. Before the project sample."
+  - name: "Transition to inflation targeting (M1' / base targets, target range announced)"
+    start: 2005-01
+    end: 2007-08
+    policy_instrument: aggregates
+    note: "Inflation target range announced from 2005; operational instrument still monetary aggregates."
+  - name: "Inflation targeting with overnight call-rate instrument (TPM)"
+    start: 2007-09
+    end: 2013-06
+    policy_instrument: rate
+    note: "Sep-2007: BCU adopts the overnight interbank rate (TPM) as instrument."
+  - name: "Inflation targeting with M1' growth reference (aggregates)"
+    start: 2013-07
+    end: 2020-08
+    policy_instrument: aggregates
+    note: "Jul-2013: BCU drops the TPM and steers M1' growth (indicative ranges); short rates volatile."
+  - name: "Inflation targeting with TPM (rate instrument re-adopted)"
+    start: 2020-09
+    end: null
+    policy_instrument: rate
+    note: "Sep-2020: return to the TPM. The downloaded IPOM chart data show a 3-6% target range centred at 4.5% for 2023-2026; earlier range changes are not verified against a downloaded source here."

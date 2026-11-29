@@ -1,0 +1,41 @@
+# Series the goal or the paper asks for that could not be downloaded as specified, and what was done.
+flags:
+  - series: "Sovereign spread (UBI, República AFAP; EMBI Uruguay in Basal et al.)"
+    status: NOT DOWNLOADED
+    detail: "No public machine-readable history found (rafap.com.uy renders by JavaScript; EMBI is proprietary; BCRP publishes EMBIG for other countries only). The DSGE drops the `xi` observable; the risk-premium shock is identified through the UIP condition only."
+  - series: "Firm inflation expectations before Oct-2020"
+    status: PARTIAL
+    detail: "INE publishes the firm survey (EEE) only from Oct-2020. The 2009-2020 BCU firm survey used by Licandro & Mello, Frache & Lluberas, etc. is not public. Analyst expectations (BCU, from 2004) cover the full sample."
+  - series: "Official core / tradable / non-tradable CPI before Nov-2022"
+    status: REBUILT
+    detail: "Rebuilt from INE item indices with INE's base-2022 product lists and documented rules (config/cpi_rules.yaml). Validation in output/data/cpi_validation.md."
+  - series: "Base-1997 CPI basket weights"
+    status: RECOVERED
+    detail: "INE does not publish them in the series files. Recovered by non-negative least squares from the fixed-weight aggregation identity; re-aggregation reproduces the published general index to within rounding."
+  - series: "30-day LRM rate (Basal et al. policy-rate observable)"
+    status: PROXY
+    detail: "No downloadable LRM yield history. IMF MFS 'Treasury bills yield' (GSTBILY) is used as the closest public proxy; the IMF does not document the instrument."
+  - series: "TPM (policy rate) level series"
+    status: PROXY
+    detail: "BCU publishes TPM decisions only in communiqués. The interbank call rate (IMF MFS MMRT) tracks the TPM in rate-target regimes and is used instead. IMF 'monetary policy-related' rate covers only 2008-2013."
+  - series: "Monthly activity before 2016 (IMAE)"
+    status: PROXY
+    detail: "BCU's IMAE starts Jan-2016. The monthly SVAR/LPs use INE's manufacturing volume index excluding the refinery (spliced bases 2006/2018)."
+  - series: "Commodity-sector value added (pulp, rice, cereals; meat & dairy) - Basal observables gam_YCo, gam_YCL"
+    status: NOT DOWNLOADED
+    detail: "BCU's public quarterly accounts stop at 1-digit activity aggregates. Dropped from the DSGE observables."
+  - series: "Pulp exports"
+    status: CAVEAT
+    detail: "Pulp mills operate in free-trade zones; BCU customs export values by CIIU show a small paper/pulp share, so pulp gets a small weight in the commodity export-price index."
+  - series: "US monthly activity, US 3-month rates after Oct-2025"
+    status: NOT DOWNLOADED
+    detail: "FRED is unreachable from this machine; IMF MFS US rates end Oct-2025. The Fed policy rate comes from BIS (to Oct-2026). Monthly foreign activity covers Brazil and Argentina only."
+  - series: "China quarterly GDP growth before 2011"
+    status: PARTIAL
+    detail: "OECD publishes China q/q growth from 2011Q1; partner GDP drops China before 2011 and renormalises the weights (China's export share was small then)."
+  - series: "FAO food price indices"
+    status: DROPPED
+    detail: "The public CSV at the FAO URL stops in Mar-2018. Meat and dairy prices come from BCU export price indices instead."
+  - series: "Seasonal adjustment (X-12/X-13 in Basal et al.)"
+    status: METHOD CHANGE
+    detail: "No X-13 binary for macOS/arm64. Official BCU seasonally adjusted series are used where published (GDP, IMAE); otherwise STL decomposition (statsmodels) on logs."

@@ -1,0 +1,33 @@
+# SVAR specification (src/07_svar.py).
+sample: {start: "2005-01-01", end: "2026-08-01"}
+robustness_start: "2007-09-01"   # rate-instrument era onward (post-2007 robustness)
+tbill_start: "2008-12-01"        # T-bill-rate robustness: IMF series has no value for 2008-11
+max_lags: 12
+lag_criterion: aic               # chosen lag length; BIC/HQ choices reported and used as robustness
+trend: true
+horizon: 36                      # months
+bootstrap_draws: 500
+rotations_per_draw: 5000         # candidate rotations tried per bootstrap draw
+min_accepted_draws: 100          # fewer admissible draws than this stops the run (acceptance is reported)
+seed: 20261129
+foreign: [foreign_activity, us_rate, commodity_prices]
+domestic: [activity, cpi, rate, fx]
+labels:
+  foreign_activity: "Regional activity (BR, AR)"
+  us_rate: "Fed policy rate"
+  commodity_prices: "Export prices (USD)"
+  activity: "Manufacturing ex refinery"
+  cpi: "CPI (headline)"
+  rate: "Call rate"
+  fx: "UYU per USD"
+# Sign restrictions on domestic shocks, imposed on impact and the next month (horizons 0-1).
+# Signs follow the Gali-Monacelli model; src/09_report.py tabulates the estimated GM benchmark's
+# posterior-mean impact signs next to these restrictions (the GM 'supply' shock is TFP, 'demand' the IS shock).
+sign_horizons: 1
+sign_restrictions:
+  monetary:     {rate: 1, cpi: -1, fx: -1, activity: -1}
+  risk_premium: {fx: 1, cpi: 1, rate: 1}
+  demand:       {activity: 1, cpi: 1, rate: 1, fx: -1}
+  supply:       {activity: 1, cpi: -1}
+cholesky_shocks: {monetary: rate, exchange_rate: fx}
+pass_through_horizons: [6, 12, 24]

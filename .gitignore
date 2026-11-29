@@ -18,3 +18,12 @@ dynare/basal/+basal/
 dynare/basal/basal/
 output/dsge/**/dynare_results.mat
 output/dsge/**/irf_draws_cumulative.csv
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# DSGE outputs that hold data-derived time series or run bookkeeping
+output/dsge/**/historical_decomposition*.csv
+output/dsge/**/extend_status.txt
+output/dsge/run_status.txt
+output/dsge/.estimated

@@ -8,7 +8,7 @@ A search found no indexed CINVE working papers on inflation or pass-through. CIN
 
 | Paper | Use here |
 |---|---|
-| Galí, J. and Monacelli, T. (2005), "Monetary Policy and Exchange Rate Volatility in a Small Open Economy," *Review of Economic Studies* 72(3): 707–734 | Benchmark SOE DSGE (domestic NKPC, dynamic IS, CPI = domestic + α·Δs, terms of trade tied to relative output, UIP). The model's impact signs supply the SVAR sign restrictions. GM itself estimates no VAR, so the restrictions are derived from its IRFs (see `notes/svar_identification.md`). |
+| Galí, J. and Monacelli, T. (2005), "Monetary Policy and Exchange Rate Volatility in a Small Open Economy," *Review of Economic Studies* 72(3): 707–734 | Benchmark SOE DSGE (domestic NKPC, dynamic IS, CPI = domestic + α·Δs, terms of trade tied to relative output, UIP). The model's impact signs supply the SVAR sign restrictions. GM itself estimates no VAR, so the restrictions are derived from its IRFs: they are listed in `config/svar.yaml`, and `report/report.md` sets them next to the estimated GM model's impact responses. |
 | Jordà, Ò. (2005), "Estimation and Inference of Impulse Responses by Local Projections," *American Economic Review* 95(1): 161–182 | Local projections: a separate OLS of y_{t+h} on the shock and controls for each h, with HAC (Newey-West) standard errors. |
 
 ## Uruguay inflation papers

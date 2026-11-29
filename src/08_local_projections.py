@@ -115,12 +115,18 @@ def state_dependence(frame: pd.DataFrame) -> pd.DataFrame:
                 rows.append(dict(outcome=outcome, state=name, horizon=h, coef_a=res["state_a"], se_a=res["state_a_se"],
                                  coef_b=res["state_b"], se_b=res["state_b_se"], equality_p=res["equality_p"],
                                  n_obs=res["n_obs"]))
-        regressors = pd.DataFrame({"state_a": sample["d_fx"].clip(lower=0), "state_b": sample["d_fx"].clip(upper=0)})
-        for h in range(HORIZON + 1):
-            res = projection(sample[outcome], h, regressors, None, controls)
-            rows.append(dict(outcome=outcome, state="depreciation_vs_appreciation", horizon=h, coef_a=res["state_a"],
-                             se_a=res["state_a_se"], coef_b=res["state_b"], se_b=res["state_b_se"],
-                             equality_p=res["equality_p"], n_obs=res["n_obs"]))
+        # sign asymmetry, on the full sample and excluding the 2008-09 crisis (robustness check)
+        crisis = pd.date_range("2008-07-01", "2009-12-01", freq="MS")
+        for state, excluded in (("depreciation_vs_appreciation", pd.DatetimeIndex([])),
+                                ("depreciation_vs_appreciation_ex_2008_09", crisis)):
+            # leads and lags come from the full sample; excluded months only drop out as observations
+            regressors = pd.DataFrame({"state_a": sample["d_fx"].clip(lower=0), "state_b": sample["d_fx"].clip(upper=0)})
+            regressors.loc[regressors.index.isin(excluded)] = np.nan
+            for h in range(HORIZON + 1):
+                res = projection(sample[outcome], h, regressors, None, controls)
+                rows.append(dict(outcome=outcome, state=state, horizon=h, coef_a=res["state_a"],
+                                 se_a=res["state_a_se"], coef_b=res["state_b"], se_b=res["state_b_se"],
+                                 equality_p=res["equality_p"], n_obs=res["n_obs"]))
     out = pd.DataFrame(rows)
     out.attrs["median_inflation_yoy"] = float(median_inflation)
     return out

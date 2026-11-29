@@ -6,6 +6,7 @@ import pytest
 
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
+from lib.dsge_post import mpsrf, psrf
 from lib.lp_tools import iv_hac
 from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
 
@@ -71,3 +72,16 @@ def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():
     y = x @ np.array([2.0, 1.0]) + rng.standard_normal(300)
     beta, _ = iv_hac(y, x, x, lags=2)
     assert beta == pytest.approx(np.linalg.lstsq(x, y, rcond=None)[0])
+
+
+def test_psrf_should_be_near_one_for_chains_from_same_distribution():
+    rng = np.random.default_rng(3)
+    chains = [rng.standard_normal((4000, 3)) for _ in range(2)]
+    assert np.all(psrf(chains) < 1.01)
+    assert mpsrf(chains) < 1.01
+
+
+def test_psrf_should_flag_chains_stuck_in_different_regions():
+    rng = np.random.default_rng(4)
+    chains = [rng.standard_normal((4000, 1)), 3 + rng.standard_normal((4000, 1))]
+    assert psrf(chains)[0] > 1.1

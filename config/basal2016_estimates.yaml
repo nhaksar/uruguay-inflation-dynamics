@@ -1,0 +1,50 @@
+# Published posterior modes from Basal et al. (2016), Table 2 and Table 3 (Taylor / aggregates rule),
+# transcribed in notes/basal2016_model.md. Used only for side-by-side comparison in the report.
+taylor:
+  vs: 0.77
+  psi1: 0.01
+  etaCX: 0.59
+  etaCD: 2.09
+  etaCL: 2.17
+  etaI: 1.34
+  etaS: 1.04
+  gama: 4.00
+  thetaW: 0.80
+  vthW: 0.51
+  thetaH: 0.89
+  vthH: 0.47
+  thetaHs: 0.26
+  vthHs: 0.42
+  thetaF: 0.73
+  vthF: 0.49
+  thetaCL: 0.81
+  vthCL: 0.38
+  rhoR: 0.81
+  alphaPi: 1.76
+  alphaY: 0.27
+  alphaPiS: 0.28
+  rho_u: 0.56
+  rho_z: 0.47
+  rho_a: 0.36
+  rho_zeta: 0.82
+  rho_nu: 0.91
+  rho_ls: 0.50
+mccallum:
+  MRpi: 0.98
+  MRy: 0.43
+  MRpiS: 0.36
+  MRvel: 0.44
+  phico0: -0.32
+  phicoR: 0.27
+  phicoS: 0.22
+  phiecR: -0.23
+  phiecY: 0.51
+  phiecpi: 0.68
+# Table 6: asymptotic variance decomposition of core ("exclusión") inflation, Taylor model.
+fevd_core_inflation_taylor:
+  exchange_rate: 0.29
+  import_markups: 0.19
+  foreign_rate: 0.15
+  meat_dairy_markups: 0.12
+  import_deflator: 0.08
+  monetary: 0.03

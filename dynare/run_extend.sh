@@ -16,15 +16,17 @@ macros_for() {
   esac
 }
 data_for() { [ "$1" = basal_taylor_splice ] && echo observables_splice.m || echo observables_tbill.m; }
-status=../output/dsge/extend_status.txt
-: > "$status"
 for tag in "${tags[@]}"; do
   (
     octave --no-gui --quiet --eval \
       "run_model('basal','$tag','$(data_for "$tag")','$(macros_for "$tag") -DMODE=3 -DMH_DRAWS=$EXTRA -DMH_DROP=$DROP')" \
       > "../output/dsge/$tag/run_extend.log" 2>&1
-    echo "$tag exit=$?" >> "$status"
+    echo "exit=$?" > "../output/dsge/$tag/extend_status.txt"
   ) &
 done
 wait
-[ "$(grep -c 'exit=0' "$status")" -eq "${#tags[@]}" ] || { cat "$status"; exit 1; }
+failed=0
+for tag in "${tags[@]}"; do
+  grep -q "exit=0" "../output/dsge/$tag/extend_status.txt" || { echo "$tag: extension failed"; failed=1; }
+done
+exit $failed

@@ -64,7 +64,19 @@ output/dsge/%/posterior_params.csv: $(DSGE_STAMP) dynare/export_results.m
 output/dsge/dsge_summary.json: $(DSGE_EXPORTS) src/06_dsge_export.py src/lib/dsge_post.py
 	$(PY) src/06_dsge_export.py
 
-dsge: output/dsge/dsge_summary.json
+# Re-solves of each Basal variant at its posterior mean with psi1, alphaPiS or thetaF moved (seconds; no estimation).
+# basal.mod is a prerequisite because the driver copies its model section; editing it also re-runs the MCMC above.
+CF_DEPS := $(DSGE_STAMP) dynare/basal/basal.mod dynare/premium_counterfactuals.m dynare/basal/premium_counterfactuals.inc
+PREMIUM_CF := $(foreach t,basal_taylor basal_mccallum basal_taylor_splice,output/dsge/$(t)/premium_counterfactuals.csv)
+
+output/dsge/basal_taylor/premium_counterfactuals.csv: $(CF_DEPS)
+	cd dynare && $(OCTAVE) --eval "premium_counterfactuals('basal_taylor', 'observables_tbill.m', '-DRULE=1 -DRATE=1')"
+output/dsge/basal_mccallum/premium_counterfactuals.csv: $(CF_DEPS)
+	cd dynare && $(OCTAVE) --eval "premium_counterfactuals('basal_mccallum', 'observables_tbill.m', '-DRULE=2 -DRATE=1')"
+output/dsge/basal_taylor_splice/premium_counterfactuals.csv: $(CF_DEPS)
+	cd dynare && $(OCTAVE) --eval "premium_counterfactuals('basal_taylor_splice', 'observables_splice.m', '-DRULE=1 -DRATE=2')"
+
+dsge: output/dsge/dsge_summary.json $(PREMIUM_CF)
 
 # ---------------- SVAR and local projections ----------------
 output/svar/svar_meta.json: $(PANELS) src/07_svar.py src/lib/var_tools.py config/svar.yaml
@@ -77,7 +89,7 @@ svar: output/svar/svar_meta.json
 lp: output/lp/lp_meta.json
 
 # ---------------- report ----------------
-report/report.md: data/README.md output/dsge/dsge_summary.json output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_*.py
+report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_*.py
 	$(PY) src/09_report.py
 
 report: report/report.md

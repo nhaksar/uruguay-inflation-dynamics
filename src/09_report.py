@@ -15,6 +15,7 @@ from lib.report_tables import (DSGE, LP, SVAR, dsge_param_table, dsge_pass_throu
                                lp_row, monetary_table, pass_through_footnote, pass_through_table, variance_table)
 from lib.report_facts import monetary_facts, share_facts, shock_path  # noqa: E402
 from lib.report_convergence import convergence_table, shift_sentence, stage3_sentence  # noqa: E402
+from lib.report_robustness import counterfactual_facts  # noqa: E402
 from lib.report_sections import (basal_pt_bullet, disagreement_section, expectations_section,  # noqa: E402
                                  limitations_section, monetary_bullet)
 
@@ -44,6 +45,7 @@ def facts() -> dict:
     f["basal_params"] = pd.read_csv(DSGE / "basal_taylor" / "posterior_params.csv").set_index("name")
     f["paper_params"] = yaml.safe_load((CONFIG / "basal2016_estimates.yaml").read_text(encoding="utf-8"))["taylor"]
     f["basal_rp_path"] = shock_path("basal_taylor")
+    f["premium_cf"] = counterfactual_facts()
     f["monetary"] = monetary_facts()
     f["shares"] = share_facts()
     f["exp_rp"] = lp_row("exp12", "rp_shock_iv", 6)

@@ -3,6 +3,8 @@ Every comparative word (larger, overlap, above) is decided from the numbers pass
 
 from __future__ import annotations
 
+from .report_robustness import PAPER_PSI1, counterfactual_paragraph
+
 
 def basal_pt_bullet(f: dict) -> str:
     pt = f["dsge_ptdf"]
@@ -12,7 +14,10 @@ def basal_pt_bullet(f: dict) -> str:
     return (f"- The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by "
             f"{100 * pt.at[3, 'fx_median']:.1f}% on impact, but the peso is stronger than before the shock within a year "
             f"(in {100 * (1 - pt.at[12, 'depreciated_share']):.0f}% of draws at 12 months) and the CPI falls throughout "
-            f"({100 * pt.at[12, 'cpi_median']:+.2f}% at 12 months); section 4 discusses why.")
+            f"({100 * pt.at[12, 'cpi_median']:+.2f}% at 12 months)."
+            + (" Section 4 traces this to the prior on the premium's debt elasticity ψ1 (mean 0.5, against 0.005 in the "
+               "paper): with ψ1 at the paper's estimate the depreciation lasts about a year and the CPI rises."
+               if f["premium_cf"]["basal_taylor"]["lasting"][PAPER_PSI1] else " Section 4 discusses why."))
 
 
 def monetary_bullet(m: dict) -> str:
@@ -41,7 +46,6 @@ def pass_through_paragraphs(f: dict) -> list[str]:
     overlap = ("The 68% bands do not overlap at " + ", ".join(f"{h}" for h in apart) + " months, so the gap is not sampling noise."
                if apart else "The 68% bands overlap at every horizon, so the gap may be sampling noise.")
     gm_trend = "falls" if gm.at[24, "median"] < gm.at[6, "median"] else "rises"
-    path, params, paper = f["basal_rp_path"], f["basal_params"], f["paper_params"]
     return [
         f"**Pass-through: SVAR versus local projections.** At 24 months the SVAR gives {svar.at[24, 'median']:.2f} and LP-IV "
         f"{lp[24].coef:.2f}. {overlap}",
@@ -56,20 +60,7 @@ def pass_through_paragraphs(f: dict) -> list[str]:
         "at 24 months: import prices adjust fully on impact by construction, so the CPI response is set by the import share "
         "of the basket, and the ratio drifts as the peso's depreciation unwinds.",
         "",
-        f"**Basal et al.** In the estimated model a risk-premium shock depreciates the peso by {path.at[0, 'cum_piS']:.1f}% in "
-        f"the impact quarter, but imported-goods prices move {path.at[0, 'cum_piF']:+.2f}% and the peso is "
-        f"{'back below' if path.at[1, 'cum_piS'] < 0 else 'still above'} its starting level by the second quarter "
-        f"({path.at[1, 'cum_piS']:+.1f}% cumulative).",
-        f"Import prices are set by forward-looking Calvo firms, and the posterior makes them very sticky "
-        f"(θF = {params.at['thetaF', 'post_mean']:.3f}, against {paper['thetaF']:.2f} in the paper), so the expected reversal "
-        "of the peso can outweigh the impact depreciation; the policy rate also rises on impact "
-        f"(response to depreciation α_πS = {params.at['alphaPiS', 'post_mean']:.2f}).",
-        "We have not established whether this reflects the data or our implementation (the merged risk-premium shock and the "
-        "missing spread observable are the main suspects, `notes/dsge_deviations.md` items 4 and 22).",
-        "It is the main open question about the DSGE results, and it is why the comparison table reports no Basal pass-through "
-        "at 6 to 24 months.",
-        "",
-    ]
+    ] + counterfactual_paragraph(f)
 
 
 def monetary_paragraph(f: dict) -> list[str]:
@@ -131,7 +122,7 @@ def limitations_section(f: dict) -> list[str]:
         "- One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.",
         "- Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.",
         "- No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.",
-        "- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections (section 4).",
+        "- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections. Section 4 traces this to the ψ1 prior; re-estimating with the paper's prior is the fix and has not been run.",
         "- The Basal et al. chains mix slowly (section 2.1): " f"the burn-in was widened after the planned one failed the multivariate test, and the smallest effective sample size is {lowest_ess:.0f} stored draws.",
         "- Seasonal adjustment uses STL rather than X-13.",
         f"- Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation {f['gfcf_corr']:.2f}), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.",

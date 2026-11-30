@@ -48,6 +48,7 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
 25. **Export shares come from data:** Co exports/GDP = 0.0278 and CL exports/GDP = 0.0464, both 2016–2025 means of goods exports over nominal GDP in USD. The paper's s_Co = 0.03 and s_CL = 0.07 are value-added shares. With s_CL = 0.07 as gross CL supply, CL exports were only 0.4% of model GDP.
 26. **φ_m (interest elasticity of money demand, Taylor variant) is fixed at the paper's estimate of 0.30.** Annex D gives no prior for it.
 27. **Steady-state net foreign assets are large and positive.** With tb = 0, net foreign assets must finance profit remittances, so rer·b\* = remittances/(1/β − 1) ≈ 11 quarters of model GDP. Only deviations from this level enter the premium.
+    Because the premium responds to the *percentage* deviation of rer·b\* (item 13), and the stock is large, that deviation is close to the percentage change in rer itself: a depreciation raises the peso value of the assets and lowers the premium at once. Uruguay is a net debtor, so in the data the valuation effect has the opposite sign. See item 30.
 
 ## Estimation
 
@@ -69,6 +70,15 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
       Brooks–Gelman PSRF and MPSRF on the kept draws are computed in `src/06_dsge_export.py` and reported as pass or fail at 1.1.
     - The Taylor baseline's stage 2 was run with Dynare's `mh_recover` after an interruption rather than through `split_chain.m`/`merge_chains.m`.
       Both routes continue each chain from its last stored draw with the same proposal, so the draws are statistically equivalent.
+
+## Priors
+
+30. **ψ1 (debt elasticity of the premium) has an inverse-gamma prior with mean 0.5, not the paper's 0.005 (Annex D).**
+    This departure was not logged when the model was written, and we have found no reason for it.
+    The posterior mean is 0.31 (Taylor), against the paper's mode of 0.01.
+    Together with item 27 it makes the premium fall as soon as the peso depreciates, so the estimated risk-premium shock produces no lasting depreciation and the CPI falls (report section 4).
+    `dynare/premium_counterfactuals.m` re-solves each variant at its posterior mean with ψ1 = 0.01 and restores a depreciation that lasts about a year; α_πS = 0 or θF = 0.73 does not (`output/dsge/<variant>/premium_counterfactuals.csv`).
+    Re-estimating with the paper's prior is the fix; it has not been run.
 
 ## Galí–Monacelli benchmark (`dynare/gm/gm.mod`)
 

@@ -8,7 +8,7 @@ Bands are 68% (16th to 84th percentile, or ±1 HAC standard error for local proj
 - Exchange-rate pass-through to the CPI is partial and slow: after a risk-premium shock that depreciates the peso, the SVAR puts it at 0.17 at 6 months, 0.36 at 12 months and 0.54 at 24 months.
   Part of that rise is the depreciation fading rather than prices catching up: the peso's move shrinks to 51% of its 6-month size by 24 months while the CPI response grows by 60%.
 - Local projections give lower pass-through (0.08, 0.11, 0.15) and Galí-Monacelli gives 0.28, 0.25, 0.21; all estimates stay well below one at two years.
-- The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by 1.8% on impact, but the peso is stronger than before the shock within a year (in 100% of draws at 12 months) and the CPI falls throughout (-0.36% at 12 months); section 4 discusses why.
+- The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by 1.8% on impact, but the peso is stronger than before the shock within a year (in 100% of draws at 12 months) and the CPI falls throughout (-0.36% at 12 months). Section 4 traces this to the prior on the premium's debt elasticity ψ1 (mean 0.5, against 0.005 in the paper): with ψ1 at the paper's estimate the depreciation lasts about a year and the CPI rises.
 - A policy rate 1 pp higher lowers the price level after 12 months in every estimate normalised that way, from -0.10% (the call-rate SVAR) to -0.31% (the T-bill SVAR); the least precise is the T-bill SVAR (68% band -0.70 to -0.11). Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact.
 - Expectations respond: a 1% depreciation driven by a risk-premium shock raises analysts' 12-month-ahead inflation expectations by 0.07 pp after 6 months (s.e. 0.03); a 1 pp rise in the call rate lowers them by 0.09 pp after 12 months (s.e. 0.04).
 - All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each), with a burn-in for the Basal et al. variants widened after the planned one failed the multivariate test (section 2.1).
@@ -231,10 +231,24 @@ The SVAR also extrapolates both paths with 3 lags of monthly dynamics, whereas e
 
 **Galí-Monacelli.** Its pass-through falls from 0.28 at 6 months to 0.21 at 24 months: import prices adjust fully on impact by construction, so the CPI response is set by the import share of the basket, and the ratio drifts as the peso's depreciation unwinds.
 
-**Basal et al.** In the estimated model a risk-premium shock depreciates the peso by 1.8% in the impact quarter, but imported-goods prices move -0.07% and the peso is back below its starting level by the second quarter (-0.1% cumulative).
-Import prices are set by forward-looking Calvo firms, and the posterior makes them very sticky (θF = 0.885, against 0.73 in the paper), so the expected reversal of the peso can outweigh the impact depreciation; the policy rate also rises on impact (response to depreciation α_πS = 0.38).
-We have not established whether this reflects the data or our implementation (the merged risk-premium shock and the missing spread observable are the main suspects, `notes/dsge_deviations.md` items 4 and 22).
-It is the main open question about the DSGE results, and it is why the comparison table reports no Basal pass-through at 6 to 24 months.
+**Basal et al.** In the estimated model a risk-premium shock depreciates the peso by 1.7% in the impact quarter, but the peso is back below its starting level by the second quarter (-0.2% cumulative) and the CPI falls.
+The cause is the premium's debt elasticity ψ1. Its prior has mean 0.5, 100 times the paper's 0.005 (`notes/dsge_deviations.md` item 30), and the posterior mean is 0.31 against the paper's mode of 0.01.
+Steady-state net foreign assets are about 11 quarters of GDP (item 27), and the premium responds to the percentage change in their peso value, which is close to the percentage depreciation itself; with a large ψ1, a depreciation lowers the premium at once and pulls the peso back.
+
+Risk-premium shock in the Basal et al. (Taylor) model re-solved at the posterior mean with one parameter changed at a time (one-s.d. shock; cumulative % change; no re-estimation, `output/dsge/basal_taylor/premium_counterfactuals.csv`):
+
+| Scenario                                        |   Peso, impact |   Peso, 6 months |   Peso, 12 months |   Peso, 24 months |   CPI, 6 months |   CPI, 12 months |   CPI, 24 months |
+|:------------------------------------------------|---------------:|-----------------:|------------------:|------------------:|----------------:|-----------------:|-----------------:|
+| Estimated (posterior mean)                      |           1.74 |            -0.18 |             -1.73 |             -1.86 |           -0.15 |            -0.39 |            -0.77 |
+| psi1 = 0.01 (paper mode)                        |           4.88 |             2.82 |              0.77 |             -0.3  |            0.2  |             0.31 |             0.33 |
+| alphaPiS = 0 (no rate response to depreciation) |           1.43 |            -0.76 |             -2.45 |             -2.38 |           -0.22 |            -0.55 |            -0.99 |
+| thetaF = 0.73 (paper mode)                      |           1.79 |            -0.11 |             -1.61 |             -1.72 |           -0.16 |            -0.53 |            -0.95 |
+| psi1 = 0.01 and alphaPiS = 0                    |           4.97 |             2.48 |              0.17 |             -0.84 |            0.11 |             0.12 |             0    |
+
+With ψ1 = 0.01 the peso is still 0.8% weaker after 12 months and the CPI is +0.31% (24 months: +0.33%), against -1.7% and -0.39% as estimated.
+Removing the rate response to depreciation (α_πS = 0) or setting import-price stickiness to the paper's θF = 0.73 does not restore a lasting depreciation, so neither is the cause.
+The McCallum and spliced-rate Taylor variants show the same pattern.
+With ψ1 = 0.01 the 12-month pass-through ratio would be 0.40, but that is one parameter moved at the other estimates, not an estimate: the model needs re-estimating with the paper's prior before it can give a pass-through number.
 
 **Monetary transmission.** The call rate was not the policy instrument before September 2007 or between July 2013 and August 2020, when it ranged from 4.3% to 23.3%, so shocks identified from it probably mix policy with money-market noise.
 Replacing it with the T-bill yield gives a larger 12-month price response (-0.31% against -0.10%) that is less precisely estimated (68% band -0.70 to -0.11, against -0.24 to -0.05); the T-bill sample is also shorter.
@@ -255,7 +269,7 @@ The Basal et al. DSGE has rational expectations and no expectations observable, 
 - One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.
 - Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.
 - No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.
-- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections (section 4).
+- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections. Section 4 traces this to the ψ1 prior; re-estimating with the paper's prior is the fix and has not been run.
 - The Basal et al. chains mix slowly (section 2.1): the burn-in was widened after the planned one failed the multivariate test, and the smallest effective sample size is 74 stored draws.
 - Seasonal adjustment uses STL rather than X-13.
 - Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation -0.02), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.

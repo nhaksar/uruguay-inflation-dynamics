@@ -20,13 +20,15 @@ from statsmodels.tsa.seasonal import STL
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.common import OUTPUT, PROCESSED  # noqa: E402
-from lib.lp_tools import build_controls, projection  # noqa: E402
+from lib.lp_tools import anderson_rubin_set, build_controls, projection  # noqa: E402
 from lib.plotting import SERIES, apply_style, plt, save  # noqa: E402
 
 HORIZON = 24
 CONTROL_LAGS = 6
 OUT = OUTPUT / "lp"
 POST_TPM = pd.Timestamp("2020-09-01")
+AR_HORIZONS = (6, 12, 24)
+EXCLUDED_2008Q4 = pd.date_range("2008-10-01", "2008-12-01", freq="MS")
 
 
 def sa_log(series: pd.Series) -> pd.Series:
@@ -48,7 +50,12 @@ def dataset() -> pd.DataFrame:
     for column in ("rate", "us_rate"):
         frame[f"d_{column}"] = frame[column].diff()
     frame["inflation_yoy"] = frame["cpi"] - frame["cpi"].shift(12)
-    return frame.join(shocks, how="left")
+    frame = frame.join(shocks, how="left")
+    # October 2008 is a 3-6 s.d. outlier in several identified shocks: robustness drops 2008Q4 as observations
+    # (only the contemporaneous instrument is masked, so lagged controls keep their values)
+    for shock in ("sign_risk_premium", "sign_monetary"):
+        frame[f"{shock}_ex2008q4"] = frame[shock].mask(frame.index.isin(EXCLUDED_2008Q4))
+    return frame
 
 
 def controls_for(frame: pd.DataFrame, extra: list[str]) -> pd.DataFrame:
@@ -66,6 +73,7 @@ def run_specs(frame: pd.DataFrame) -> pd.DataFrame:
         "fx_chol_iv": (["d_fx"], ["chol_exchange_rate"], ["chol_exchange_rate"]),
         "monetary_sign_iv": (["d_rate"], ["sign_monetary"], ["sign_monetary"]),
         "monetary_chol_iv": (["d_rate"], ["chol_monetary"], ["chol_monetary"]),
+        "monetary_sign_iv_ex2008q4": (["d_rate"], ["sign_monetary_ex2008q4"], ["sign_monetary"]),
     }
     for outcome in ("cpi", "core", "fx"):
         for spec, (regs, ivs, extra) in specs.items():
@@ -73,7 +81,7 @@ def run_specs(frame: pd.DataFrame) -> pd.DataFrame:
             for h in range(HORIZON + 1):
                 res = projection(sample[outcome], h, sample[regs], sample[ivs] if ivs else None, controls)
                 rows.append(dict(outcome=outcome, spec=spec, horizon=h, coef=res[regs[0]], se=res[f"{regs[0]}_se"],
-                                 n_obs=res["n_obs"]))
+                                 n_obs=res["n_obs"], first_stage_f=res["first_stage_f"]))
     # expectations channel: analysts' 12-month-ahead inflation expectations (level change, pp)
     for spec in ("rp_shock_iv", "monetary_sign_iv", "fx_obs"):
         regs, ivs, extra = specs[spec]
@@ -81,19 +89,44 @@ def run_specs(frame: pd.DataFrame) -> pd.DataFrame:
         for h in range(HORIZON + 1):
             res = projection(sample["exp12"], h, sample[regs], sample[ivs] if ivs else None, controls)
             rows.append(dict(outcome="exp12", spec=spec, horizon=h, coef=res[regs[0]], se=res[f"{regs[0]}_se"],
-                             n_obs=res["n_obs"]))
+                             n_obs=res["n_obs"], first_stage_f=res["first_stage_f"]))
     # pass-through ratio: cumulative CPI change on cumulative FX change over the same horizon, instrumented
-    pt_specs = {"pt_rp_iv": "sign_risk_premium", "pt_chol_iv": "chol_exchange_rate", "pt_fx_obs_iv": "d_fx"}
+    pt_specs = {  # spec: (instrument, lagged instrument added to the controls)
+        "pt_rp_iv": ("sign_risk_premium", "sign_risk_premium"),
+        "pt_chol_iv": ("chol_exchange_rate", "chol_exchange_rate"),
+        "pt_fx_obs_iv": ("d_fx", None),
+        "pt_rp_iv_ex2008q4": ("sign_risk_premium_ex2008q4", "sign_risk_premium"),
+    }
     for outcome in ("cpi", "core"):
-        for spec, instrument in pt_specs.items():
-            extra = [] if instrument == "d_fx" else [instrument]
-            controls = controls_for(sample, extra)
+        for spec, (instrument, lagged) in pt_specs.items():
+            controls = controls_for(sample, [lagged] if lagged else [])
             for h in range(HORIZON + 1):
                 cum_fx = (sample["fx"].shift(-h) - sample["fx"].shift(1)).rename("cum_fx")
                 res = projection(sample[outcome], h, cum_fx.to_frame(), sample[[instrument]].rename(columns={instrument: "cum_fx"}),
                                  controls)
                 rows.append(dict(outcome=outcome, spec=spec, horizon=h, coef=res["cum_fx"], se=res["cum_fx_se"],
-                                 n_obs=res["n_obs"]))
+                                 n_obs=res["n_obs"], first_stage_f=res["first_stage_f"]))
+    return pd.DataFrame(rows)
+
+
+def weak_iv_sets(frame: pd.DataFrame) -> pd.DataFrame:
+    """Anderson-Rubin 68% sets for the LP-IV specs whose first stage weakens with the horizon."""
+    sample = frame.loc["2005-01-01":]
+    pass_through_grid = np.round(np.arange(-2, 3.0001, 0.005), 3)
+    monetary_grid = np.round(np.arange(-3, 3.0001, 0.005), 3)
+    specs = {  # spec: (regressor, instrument, lagged instrument control, grid of coefficients to test)
+        "pt_rp_iv": ("cum_fx", "sign_risk_premium", "sign_risk_premium", pass_through_grid),
+        "pt_rp_iv_ex2008q4": ("cum_fx", "sign_risk_premium_ex2008q4", "sign_risk_premium", pass_through_grid),
+        "pt_chol_iv": ("cum_fx", "chol_exchange_rate", "chol_exchange_rate", pass_through_grid),
+        "monetary_sign_iv": ("d_rate", "sign_monetary", "sign_monetary", monetary_grid),
+    }
+    rows = []
+    for spec, (regressor, instrument, lagged, grid) in specs.items():
+        controls = controls_for(sample, [lagged])
+        for h in AR_HORIZONS:
+            x = (sample["fx"].shift(-h) - sample["fx"].shift(1)) if regressor == "cum_fx" else sample[regressor]
+            result = anderson_rubin_set(sample["cpi"], h, x.to_frame(), sample[[instrument]], controls, grid)
+            rows.append(dict(outcome="cpi", spec=spec, horizon=h, grid_low=grid[0], grid_high=grid[-1], **result))
     return pd.DataFrame(rows)
 
 
@@ -174,6 +207,7 @@ def main() -> int:
     results = run_specs(frame)
     states = state_dependence(frame)
     results.to_csv(OUT / "lp_responses.csv", index=False)
+    weak_iv_sets(frame).to_csv(OUT / "lp_weak_iv.csv", index=False)
     states.to_csv(OUT / "lp_state_dependence.csv", index=False)
     meta = {"horizon": HORIZON, "control_lags": CONTROL_LAGS, "hac_lags": "h+1",
             "median_inflation_yoy_threshold": states.attrs["median_inflation_yoy"],

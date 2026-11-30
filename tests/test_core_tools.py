@@ -7,7 +7,7 @@ import pytest
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
 from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
-from lib.lp_tools import iv_hac
+from lib.lp_tools import anderson_rubin_set, iv_hac, projection
 from lib.var_tools import bootstrap_samples, companion_irf, fevd, fit_block_var, match_signs
 
 
@@ -137,6 +137,43 @@ def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():
     y = x @ np.array([2.0, 1.0]) + rng.standard_normal(300)
     beta, _ = iv_hac(y, x, x, lags=2)
     assert beta == pytest.approx(np.linalg.lstsq(x, y, rcond=None)[0])
+
+
+def _iv_inputs(instrument_strength: float, seed: int):
+    rng = np.random.default_rng(seed)
+    n = 400
+    shock = rng.standard_normal(n)
+    regressor = instrument_strength * shock + rng.standard_normal(n)
+    outcome = pd.Series(np.cumsum(0.5 * regressor + rng.standard_normal(n)))
+    controls = pd.DataFrame({"c": rng.standard_normal(n)})
+    return outcome, pd.DataFrame({"x": regressor}), pd.DataFrame({"x": shock}), controls
+
+
+def test_projection_should_report_a_large_first_stage_f_for_a_strong_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=1.0, seed=7)
+    assert projection(outcome, 0, regressor, instrument, controls)["first_stage_f"] > 50
+
+
+def test_projection_should_report_a_small_first_stage_f_for_an_irrelevant_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=0.0, seed=8)
+    assert projection(outcome, 0, regressor, instrument, controls)["first_stage_f"] < 10
+
+
+def test_projection_should_not_report_a_first_stage_for_ols():
+    outcome, regressor, _, controls = _iv_inputs(instrument_strength=1.0, seed=9)
+    assert np.isnan(projection(outcome, 0, regressor, None, controls)["first_stage_f"])
+
+
+def test_anderson_rubin_set_should_cover_the_true_effect_with_a_strong_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=1.0, seed=10)
+    result = anderson_rubin_set(outcome, 0, regressor, instrument, controls, np.linspace(-3, 3, 601))
+    assert result["low"] < 0.5 < result["high"] and result["bounded"]
+
+
+def test_anderson_rubin_set_should_be_unbounded_with_an_irrelevant_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=0.0, seed=11)
+    result = anderson_rubin_set(outcome, 0, regressor, instrument, controls, np.linspace(-3, 3, 601))
+    assert not result["bounded"]
 
 
 def test_psrf_should_be_near_one_for_chains_from_same_distribution():

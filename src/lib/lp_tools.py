@@ -30,6 +30,40 @@ def iv_hac(y: np.ndarray, x: np.ndarray, z: np.ndarray, lags: int) -> tuple[np.n
     return beta, cov
 
 
+def first_stage_f(endogenous: np.ndarray, z: np.ndarray, n_instruments: int, lags: int) -> float:
+    """HAC-robust Wald F of the excluded instruments (the first `n_instruments` columns of z) in the first stage.
+
+    With one instrument this is the Montiel Olea-Pflueger effective F; values below 10 signal a weak instrument."""
+    beta, cov = iv_hac(endogenous, z, z, lags)
+    coef = beta[:n_instruments]
+    return float(coef @ np.linalg.solve(cov[:n_instruments, :n_instruments], coef) / n_instruments)
+
+
+def anderson_rubin_set(outcome_level: pd.Series, horizon: int, regressor: pd.DataFrame, instrument: pd.DataFrame,
+                       controls: pd.DataFrame, grid: np.ndarray, level: float = 0.68, hac_extra: int = 1) -> dict:
+    """Weak-instrument-robust Anderson-Rubin confidence set for a just-identified LP-IV coefficient.
+
+    Keeps every grid value b for which the instrument is insignificant (HAC t-test at `level`) in a regression of
+    y_{t+h} - y_{t-1} - b * regressor on the instrument and controls. `bounded` is False when the set reaches an end
+    of the grid; `convex` is False when it has gaps."""
+    dependent = outcome_level.shift(-horizon) - outcome_level.shift(1)
+    data = pd.concat([dependent.rename("dep"), regressor.set_axis(["x"], axis=1),
+                      instrument.set_axis(["iv"], axis=1), controls], axis=1).dropna()
+    z = np.column_stack([data["iv"].to_numpy(), np.ones(len(data)), data[controls.columns].to_numpy()])
+    critical = stats.norm.ppf(0.5 + level / 2)
+    accepted = []
+    for value in grid:
+        beta, cov = iv_hac(data["dep"].to_numpy() - value * data["x"].to_numpy(), z, z, horizon + hac_extra)
+        accepted.append(abs(beta[0]) / np.sqrt(cov[0, 0]) < critical)
+    accepted = np.array(accepted)
+    if not accepted.any():
+        return {"low": float("nan"), "high": float("nan"), "bounded": True, "convex": True, "empty": True}
+    inside = np.flatnonzero(accepted)
+    return {"low": float(grid[inside[0]]), "high": float(grid[inside[-1]]),
+            "bounded": not (accepted[0] or accepted[-1]), "convex": bool(accepted[inside[0]:inside[-1] + 1].all()),
+            "empty": False}
+
+
 def build_controls(frame: pd.DataFrame, columns: list[str], lags: int) -> pd.DataFrame:
     return pd.concat({f"{c}_l{j}": frame[c].shift(j) for c in columns for j in range(1, lags + 1)}, axis=1)
 
@@ -47,7 +81,9 @@ def projection(outcome_level: pd.Series, horizon: int, regressors: pd.DataFrame,
     z = x if instruments is None else np.column_stack([data[["iv_" + c for c in instruments.columns]].to_numpy(), exog])
     beta, cov = iv_hac(data["dep"].to_numpy(), x, z, horizon + hac_extra)
     k = regressors.shape[1]
-    out = {"n_obs": len(data)}
+    out = {"n_obs": len(data), "first_stage_f": float("nan")}
+    if instruments is not None:
+        out["first_stage_f"] = first_stage_f(x[:, 0], z, len(instruments.columns), horizon + hac_extra)
     for j, name in enumerate(regressors.columns):
         out[name] = beta[j]
         out[f"{name}_se"] = float(np.sqrt(cov[j, j]))

@@ -17,8 +17,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.common import OUTPUT  # noqa: E402
-from lib.dsge_post import (PSRF_THRESHOLD, SHOCK_GROUPS, SHOCK_LABELS, group_of, interval_psrf, mpsrf,  # noqa: E402
-                           prior_pdf, psrf)
+from lib.dsge_post import (PSRF_THRESHOLD, SHOCK_GROUPS, SHOCK_LABELS, drop_burn_in, group_of,  # noqa: E402
+                           interval_psrf, mpsrf, prior_pdf, psrf)
 from lib.plotting import BAND_FILL, SERIES, TEXT_2, apply_style, plt, save  # noqa: E402
 
 DSGE = OUTPUT / "dsge"
@@ -35,10 +35,12 @@ SAMPLE_START = pd.Period("2005Q2", "Q")
 def convergence(tag: str) -> dict:
     columns = pd.read_csv(DSGE / tag / "draws_columns.csv").iloc[:, 0].tolist()
     columns = ["logpost"] + columns
+    # Same burn-in as Dynare's posterior analysis: 0.5 for one-stage runs, the stage-1 draws for two-stage runs.
+    mh_drop = float(pd.read_csv(DSGE / tag / "mh_info.csv")["mh_drop"].iloc[0])
     chains = []
     for path in sorted((DSGE / tag).glob("draws_chain*.csv")):
         draws = pd.read_csv(path, header=None, names=columns)
-        chains.append(draws.iloc[len(draws) // 2:, 1:].to_numpy())  # drop first half as burn-in (mh_drop = 0.5)
+        chains.append(drop_burn_in(draws.iloc[:, 1:].to_numpy(), mh_drop))
     params = columns[1:]
     per_param = pd.Series(psrf(chains), index=params, name="psrf")
     path_table = interval_psrf(chains)

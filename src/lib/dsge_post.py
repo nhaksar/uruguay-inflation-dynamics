@@ -52,6 +52,13 @@ def prior_pdf(row: pd.Series, grid: np.ndarray) -> np.ndarray:
     raise ValueError(f"prior shape {shape} not handled")
 
 
+def drop_burn_in(draws: np.ndarray, mh_drop: float) -> np.ndarray:
+    """Discard the leading mh_drop share of a chain's draws, as Dynare's posterior analysis does."""
+    if not 0 <= mh_drop < 1:
+        raise ValueError(f"mh_drop must be in [0, 1), got {mh_drop}")
+    return draws[int(round(len(draws) * mh_drop)):]
+
+
 def psrf(chains: list[np.ndarray]) -> np.ndarray:
     """Gelman-Rubin potential scale reduction factor per column (chains: list of n x k arrays)."""
     m, n = len(chains), min(len(c) for c in chains)

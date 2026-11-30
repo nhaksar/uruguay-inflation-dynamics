@@ -2,6 +2,7 @@
 sample: {start: "2005-01-01", end: "2026-08-01"}
 robustness_start: "2007-09-01"   # rate-instrument era onward (post-2007 robustness)
 tbill_start: "2008-12-01"        # T-bill-rate robustness: IMF series has no value for 2008-11
+outlier_dummy_months: ["2008-10-01", "2008-11-01", "2008-12-01"]  # robustness: impulse dummies for 2008Q4
 max_lags: 12
 lag_criterion: aic               # chosen lag length; BIC/HQ choices reported and used as robustness
 trend: true

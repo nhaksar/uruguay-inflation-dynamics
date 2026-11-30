@@ -81,10 +81,17 @@ def normalise(irf: np.ndarray, names: list[str], shock_cols: dict[str, int], sca
     return out
 
 
-def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str) -> dict:
+def impulse_dummies(index: pd.DatetimeIndex, months: list[str]) -> np.ndarray:
+    """One column per month, 1 in that month and 0 elsewhere."""
+    missing = [m for m in months if pd.Timestamp(m) not in index]
+    require(not missing, f"dummy months outside the SVAR sample: {missing}")
+    return np.column_stack([(index == pd.Timestamp(m)).astype(float) for m in months])
+
+
+def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str, exog: np.ndarray | None = None) -> dict:
     rng = np.random.default_rng(cfg["seed"])
     nf, names, horizon = len(cfg["foreign"]), list(frame.columns), cfg["horizon"]
-    fit = vt.fit_block_var(frame, lags, nf, cfg["trend"])
+    fit = vt.fit_block_var(frame, lags, nf, cfg["trend"], exog)
     dom_shocks = list(cfg["sign_restrictions"])
     n = len(names)
     scale = {"monetary": ("rate", 1.0), "risk_premium": ("fx", 1.0), "exchange_rate": ("fx", 1.0)}
@@ -187,6 +194,9 @@ def main() -> int:
     if choice["bic"] != lags:
         results["bic_lags"] = run(frame, cfg, choice["bic"], "bic_lags")
     results["post2007"] = run(build_dataset(cfg, cfg["robustness_start"]), cfg, lags, "post2007")
+    # October 2008 is a 3-6 s.d. outlier in several identified shocks; dummies take 2008Q4 out of identification
+    results["dummies_2008q4"] = run(frame, cfg, lags, "dummies_2008q4",
+                                    impulse_dummies(frame.index, cfg["outlier_dummy_months"]))
     # IMF publishes no T-bill yield for Nov-2008, so this variant starts in Dec-2008 (no interpolation)
     results["tbill_rate"] = run(build_dataset(cfg, cfg["tbill_start"], "rate_tbill"), cfg, lags, "tbill_rate")
 

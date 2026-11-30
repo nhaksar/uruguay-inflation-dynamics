@@ -4,7 +4,9 @@
 // Macro switches (set from the command line, e.g. dynare basal -DRULE=1):
 //   RULE   1 = Taylor rule (baseline), 2 = McCallum money-growth rule
 //   RATE   1 = T-bill yield observable (baseline), 2 = regime-spliced policy rate (robustness)
-//   MODE   1 = posterior mode only, 2 = mode + Metropolis-Hastings + posterior analysis
+//   MODE   1 = posterior mode only, 2 = mode + Metropolis-Hastings + posterior analysis,
+//          3 = extend existing chains, 4 = posterior analysis over chains already on disk
+//   JSCALE scale of the random-walk proposal in an extension (MODE 3)
 
 @#ifndef RULE
 @#define RULE = 1
@@ -29,6 +31,9 @@
 @#endif
 @#ifndef MH_DRAWS
 @#define MH_DRAWS = 100000
+@#endif
+@#ifndef JSCALE
+@#define JSCALE = 0.35
 @#endif
 
 var
@@ -366,15 +371,15 @@ varobs dy_obs dc_obs di_obs dg_obs dx_obs pi_obs piH_obs piF_obs piCL_obs piFVA_
 @#if MODE == 1
 estimation(datafile=basal_data, mode_compute=4, mh_replic=0, plot_priors=0, nograph, lik_init=1);
 @#elseif MODE == 3
-// Extension: continue both chains with the proposal covariance of the previous draws
-// (Dynare load_mh_file + use_mh_covariance_matrix); MH_DROP discards the untuned first stage.
+// Extension: continue the chains with the covariance of the previous stage's kept draws as the proposal
+// (Dynare load_mh_file + use_mh_covariance_matrix), scaled by JSCALE; MH_DROP discards earlier stages.
 // RECOVER=1 resumes an extension that was interrupted (Dynare mh_recover), redoing only unfinished chains.
 estimation(datafile=basal_data, mode_compute=0, mode_file='basal/Output/basal_mh_mode', load_mh_file,
 @#if RECOVER == 1
            mh_recover,
 @#endif
            posterior_sampler_options=('use_mh_covariance_matrix',1),
-           mh_replic=@{MH_DRAWS}, mh_nblocks=@{NBLOCKS}, mh_drop=@{MH_DROP}, mh_jscale=0.35, plot_priors=0, nograph, lik_init=1
+           mh_replic=@{MH_DRAWS}, mh_nblocks=@{NBLOCKS}, mh_drop=@{MH_DROP}, mh_jscale=@{JSCALE}, plot_priors=0, nograph, lik_init=1
 @#if POSTERIOR == 1
            , bayesian_irf, irf=12, conditional_variance_decomposition=[2 4 8 40], moments_varendo, smoother, filtered_vars
 @#endif

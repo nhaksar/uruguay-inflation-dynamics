@@ -84,3 +84,37 @@ def counterfactual_paragraph(f: dict) -> list[str]:
         "",
     ]
     return lines
+
+
+def me_sensitivity_table(tag: str = "basal_taylor") -> pd.DataFrame:
+    me = pd.read_csv(DSGE / tag / "me_sensitivity.csv").sort_values("me_scale")
+    return pd.DataFrame({
+        "Measurement-error variance": [f"{10 * s:g}% of sample variance" for s in me.me_scale],
+        "Log MDD (Laplace)": me.log_mdd_laplace.round(1),
+        "ψ1": me.psi1.round(3), "θF": me.thetaF.round(3), "α_π": me.alphaPi.round(2), "α_πS": me.alphaPiS.round(2),
+        "CPI, 12m, per +1 pp rate": me.monetary_cpi_12m_per_pp.round(2),
+        "Risk premium: peso, impact": me.rp_fx_impact_pct.round(2),
+        "Risk premium: peso, 12m": me.rp_fx_12m_pct.round(2),
+    })
+
+
+def me_sensitivity_lines(tag: str = "basal_taylor") -> list[str]:
+    me = pd.read_csv(DSGE / tag / "me_sensitivity.csv").set_index("me_scale").sort_index()
+    mon = me.monetary_cpi_12m_per_pp
+    anomaly_everywhere = bool((me.rp_fx_12m_pct < 0).all())
+    best = me.log_mdd_laplace.idxmax()
+    return [
+        "Measurement errors are calibrated, not estimated (10% of each domestic observable's sample variance). "
+        "Re-finding the Taylor mode with half and double that variance, every search starting from the posterior mean "
+        "(mode only, no MCMC; `output/dsge/basal_taylor/me_sensitivity.csv`):",
+        "",
+        me_sensitivity_table(tag).to_markdown(index=False),
+        "",
+        f"The 12-month price response to a 1 pp rate rise stays between {mon.max():.2f}% and {mon.min():.2f}%, and the "
+        + ("risk-premium shock leaves the peso stronger after 12 months at every scale, so neither result hinges on the "
+           "calibration." if anomaly_everywhere else "risk-premium result changes sign across scales, so it depends on the calibration."),
+        ("The data prefer the largest measurement error tried (highest log MDD), which argues for estimating the "
+         "measurement-error variances rather than fixing them." if best == me.index.max() else
+         f"The log MDD is highest at {10 * best:g}% of sample variance."),
+        "",
+    ]

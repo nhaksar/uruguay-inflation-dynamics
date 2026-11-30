@@ -76,7 +76,12 @@ output/dsge/basal_mccallum/premium_counterfactuals.csv: $(CF_DEPS)
 output/dsge/basal_taylor_splice/premium_counterfactuals.csv: $(CF_DEPS)
 	cd dynare && $(OCTAVE) --eval "premium_counterfactuals('basal_taylor_splice', 'observables_splice.m', '-DRULE=1 -DRATE=2')"
 
-dsge: output/dsge/dsge_summary.json $(PREMIUM_CF)
+# Mode re-searches with the measurement-error variances halved, kept and doubled (tens of minutes; no MCMC).
+ME_SENSITIVITY := output/dsge/basal_taylor/me_sensitivity.csv
+$(ME_SENSITIVITY): $(DSGE_STAMP) dynare/basal/basal.mod dynare/me_sensitivity.m dynare/basal/me_sensitivity.inc
+	cd dynare && $(OCTAVE) --eval "me_sensitivity('basal_taylor', 'observables_tbill.m', '-DRULE=1 -DRATE=1', [0.5 1 2])"
+
+dsge: output/dsge/dsge_summary.json $(PREMIUM_CF) $(ME_SENSITIVITY)
 
 # ---------------- SVAR and local projections ----------------
 output/svar/svar_meta.json: $(PANELS) src/07_svar.py src/lib/var_tools.py config/svar.yaml
@@ -89,7 +94,7 @@ svar: output/svar/svar_meta.json
 lp: output/lp/lp_meta.json
 
 # ---------------- report ----------------
-report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_*.py
+report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) $(ME_SENSITIVITY) output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_*.py
 	$(PY) src/09_report.py
 
 report: report/report.md

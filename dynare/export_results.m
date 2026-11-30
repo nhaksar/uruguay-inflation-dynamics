@@ -40,15 +40,20 @@ function export_results(tag, model)
     dlmwrite(fullfile(out_dir, sprintf('draws_chain%d.csv', b)), [logpo(keep) chain(keep, :)], 'precision', '%.8g');
   end
   fid = fopen(fullfile(out_dir, 'draws_columns.csv'), 'w'); fprintf(fid, 'logpost\n'); fprintf(fid, '%s\n', names{:}); fclose(fid);
-  history = load(fullfile(mh_dir, sprintf('%s_mh_history_0.mat', model)));
+  % The latest history record describes the last sampling stage (the extension, for two-stage runs).
+  histories = dir(fullfile(mh_dir, sprintf('%s_mh_history_*.mat', model)));
+  history_ids = cellfun(@(s) sscanf(s, [model '_mh_history_%d.mat']), {histories.name});
+  history = load(fullfile(mh_dir, sprintf('%s_mh_history_%d.mat', model, max(history_ids))));
   fid = fopen(fullfile(out_dir, 'mh_info.csv'), 'w');
-  fprintf(fid, 'blocks,draws_per_chain,jscale,acceptance_chain1,acceptance_chain2,log_mdd_laplace,log_mdd_mhm\n');
+  fprintf(fid, 'blocks,draws_per_chain,stage_draws,mh_drop,jscale,acceptance_chain1,acceptance_chain2,log_mdd_laplace,log_mdd_mhm\n');
   acc = history.record.AcceptanceRatio;
   mdd = oo_.MarginalDensity;
   laplace = NaN; mhm = NaN;
   if isfield(mdd, 'LaplaceApproximation'); laplace = mdd.LaplaceApproximation; end
   if isfield(mdd, 'ModifiedHarmonicMean'); mhm = mdd.ModifiedHarmonicMean; end
-  fprintf(fid, '%d,%d,%.4f,%.4f,%.4f,%.6f,%.6f\n', nblocks, history.record.MhDraws(end, 1), options_.mh_jscale, acc(1), acc(end), laplace, mhm);
+  stage_draws = strjoin(arrayfun(@(d) sprintf('%d', d), history.record.MhDraws(:, 1)', 'UniformOutput', false), ';');
+  fprintf(fid, '%d,%d,%s,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f\n', nblocks, size(chain, 1), stage_draws, options_.mh_drop, ...
+          options_.mh_jscale, acc(1), acc(end), laplace, mhm);
   fclose(fid);
 
   % ---- posterior IRFs (mean, median, HPD, deciles) ----

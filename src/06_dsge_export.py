@@ -17,14 +17,14 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.common import OUTPUT  # noqa: E402
-from lib.dsge_post import (PSRF_THRESHOLD, SHOCK_GROUPS, SHOCK_LABELS, group_of, interval_psrf, mpsrf,  # noqa: E402
-                           prior_pdf, psrf)
+from lib.dsge_post import (PSRF_THRESHOLD, SHOCK_GROUPS, SHOCK_LABELS, drop_burn_in, group_of,  # noqa: E402
+                           interval_psrf, min_ess, mpsrf, prior_pdf, psrf, stage_shift)
 from lib.plotting import BAND_FILL, SERIES, TEXT_2, apply_style, plt, save  # noqa: E402
 
 DSGE = OUTPUT / "dsge"
 VARIANTS = {"basal_taylor": "Basal et al., Taylor rule (baseline)", "basal_mccallum": "Basal et al., McCallum rule",
             "basal_taylor_splice": "Basal et al., Taylor rule, spliced policy rate", "gm": "Galí-Monacelli"}
-PT_QUARTERS = {6: 2, 12: 4, 24: 8}
+PT_QUARTERS = {3: 1, 6: 2, 12: 4, 24: 8}
 IRF_SHOCKS = {"e_R": "Monetary policy", "e_zeta": "Risk premium", "e_ys": "Foreign demand",
               "e_pCos": "Commodity prices", "e_muF": "Cost-push (imports)"}
 IRF_VARS = {"pi_obs": "CPI inflation", "piH_obs": "Home-goods inflation", "piF_obs": "Imported-goods inflation",
@@ -35,20 +35,33 @@ SAMPLE_START = pd.Period("2005Q2", "Q")
 def convergence(tag: str) -> dict:
     columns = pd.read_csv(DSGE / tag / "draws_columns.csv").iloc[:, 0].tolist()
     columns = ["logpost"] + columns
-    chains = []
+    # Same burn-in as Dynare's posterior analysis (mh_drop): 0.5 for one-stage runs, the stage-1 draws for Basal.
+    mh = pd.read_csv(DSGE / tag / "mh_info.csv", dtype={"stage_draws": str}).iloc[0]
+    mh_drop = float(mh["mh_drop"])
+    stage_draws = [int(d) for d in mh["stage_draws"].split(";")]
+    full = []
     for path in sorted((DSGE / tag).glob("draws_chain*.csv")):
-        draws = pd.read_csv(path, header=None, names=columns)
-        chains.append(draws.iloc[len(draws) // 2:, 1:].to_numpy())  # drop first half as burn-in (mh_drop = 0.5)
+        full.append(pd.read_csv(path, header=None, names=columns).iloc[:, 1:].to_numpy())
+    chains = [drop_burn_in(c, mh_drop) for c in full]
     params = columns[1:]
     per_param = pd.Series(psrf(chains), index=params, name="psrf")
     path_table = interval_psrf(chains)
     path_table.to_csv(DSGE / tag / "convergence_path.csv", index=False)
     per_param.to_csv(DSGE / tag / "convergence_psrf.csv")
     result = {"chains": len(chains), "kept_draws_per_chain_thinned": int(min(len(c) for c in chains)),
+              "stage_draws": stage_draws, "mh_drop": mh_drop,
               "max_psrf": float(per_param.max()), "worst_parameter": per_param.idxmax(),
-              "mpsrf": mpsrf(chains), "threshold": PSRF_THRESHOLD,
+              "mpsrf": mpsrf(chains), "min_ess": float(min_ess(chains)), "threshold": PSRF_THRESHOLD,
               "n_params_above_threshold": int((per_param > PSRF_THRESHOLD).sum())}
     result["passed"] = bool(result["max_psrf"] < PSRF_THRESHOLD and result["mpsrf"] < PSRF_THRESHOLD and len(chains) >= 2)
+    if len(stage_draws) > 1:
+        # Diagnostics on the last stage alone, the burn-in planned before the results were seen.
+        last_only = [drop_burn_in(c, 1 - stage_draws[-1] / sum(stage_draws)) for c in full]
+        result["last_stage"] = {"max_psrf": float(psrf(last_only).max()), "mpsrf": mpsrf(last_only),
+                                "min_ess": float(min_ess(last_only))}
+        # Drift that both chains share is invisible to PSRF, so compare each chain's last two stages.
+        shifts = pd.Series(stage_shift(full, stage_draws), index=params)
+        result["max_stage_shift_sd"], result["max_stage_shift_parameter"] = float(shifts.max()), shifts.idxmax()
     return result, chains, params
 
 
@@ -62,8 +75,11 @@ def pass_through(tag: str) -> pd.DataFrame:
         for months, q in PT_QUARTERS.items():
             at = sub[sub.horizon == q - 1]  # horizon index 0 = impact quarter; q quarters cumulated
             ratio = at.cum_pi / at.cum_piS
+            # A ratio is pass-through only while the peso is still weaker than before the shock.
             rows.append(dict(shock=shock, months=months, median=ratio.median(), p05=ratio.quantile(0.05),
-                             p16=ratio.quantile(0.16), p84=ratio.quantile(0.84), p95=ratio.quantile(0.95)))
+                             p16=ratio.quantile(0.16), p84=ratio.quantile(0.84), p95=ratio.quantile(0.95),
+                             fx_median=at.cum_piS.median(), cpi_median=at.cum_pi.median(),
+                             depreciated_share=float((at.cum_piS > 0).mean())))
     return pd.DataFrame(rows)
 
 

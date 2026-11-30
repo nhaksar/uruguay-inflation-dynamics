@@ -6,7 +6,7 @@ import pytest
 
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
-from lib.dsge_post import mpsrf, psrf
+from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
 from lib.lp_tools import iv_hac
 from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
 
@@ -64,6 +64,40 @@ def test_match_signs_should_flip_columns_to_meet_restrictions():
     irf[:, :, 1] = [[-1.0, -2.0], [-1.0, -2.0]]  # column 1: both variables negative
     assignment = match_signs(irf, {"shock": {"a": 1, "b": 1}}, ["a", "b"], n_foreign=1, horizons=1)
     assert assignment == [(1, -1)]
+
+
+def test_drop_burn_in_should_keep_only_stage_two_draws_of_a_two_stage_chain():
+    chain = np.arange(250).reshape(250, 1)  # 100 stage-1 draws, then 150 stage-2 draws
+    kept = drop_burn_in(chain, mh_drop=0.4)
+    assert kept[0, 0] == 100 and len(kept) == 150
+
+
+def test_drop_burn_in_should_reject_shares_outside_unit_interval():
+    with pytest.raises(ValueError):
+        drop_burn_in(np.zeros((10, 1)), mh_drop=1.0)
+
+
+def test_effective_sample_size_should_match_ar1_theory():
+    rng = np.random.default_rng(3)
+    rho, n = 0.9, 200_000
+    x = np.zeros(n)
+    shocks = rng.standard_normal(n)
+    for t in range(1, n):
+        x[t] = rho * x[t - 1] + shocks[t]
+    expected = n * (1 - rho) / (1 + rho)
+    assert effective_sample_size(x) == pytest.approx(expected, rel=0.1)
+
+
+def test_stage_shift_should_detect_drift_shared_by_both_chains():
+    rng = np.random.default_rng(4)
+    stages = [100, 150, 150]
+    chains = []
+    for _ in range(2):
+        chain = rng.standard_normal((400, 2))
+        chain[250:, 0] += 1.0  # parameter 0 moves by one s.d. in the last stage, in both chains
+        chains.append(chain)
+    shifts = stage_shift(chains, stages)
+    assert shifts[0] > 0.7 and shifts[1] < 0.4
 
 
 def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():

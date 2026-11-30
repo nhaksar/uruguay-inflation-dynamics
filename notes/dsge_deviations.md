@@ -51,14 +51,24 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
 
 ## Estimation
 
-28. **Mode by csminwel, then two-stage random-walk Metropolis–Hastings with 2 chains.**
+28. **Mode by csminwel, then three-stage random-walk Metropolis–Hastings with 2 chains.**
     The paper ran MH only for IRF bands and reports no convergence diagnostics.
     - Stage 1 (`dynare/run_all.sh`): 100,000 draws per chain, proposal scaled from the inverse Hessian at the mode.
       For the Taylor baseline this stage did not converge (two-chain max PSRF 1.17, MPSRF 1.75 on the second half of each chain), because the 40-parameter posterior mixes slowly.
-    - Stage 2 (`dynare/run_extend.sh`): each chain continues for 150,000 draws, using the covariance of the stage-1 draws as the proposal (Dynare `load_mh_file` with `use_mh_covariance_matrix`).
-      Only the stage-2 draws are kept (`mh_drop` = 0.4 of 250,000).
-    - Priors, model and data are unchanged between stages.
+    - Stage 2 (`dynare/run_extend.sh`): each chain continues for 150,000 draws, using the covariance of the stage-1 draws as the proposal (Dynare `load_mh_file` with `use_mh_covariance_matrix`) at scale 0.35.
+      On the stage-2 draws every parameter passed the univariate test (max PSRF 1.018 Taylor, 1.057 McCallum, 1.019 spliced rate) but the multivariate MPSRF did not (1.125, 1.265, 1.118).
+      Acceptance was 0.10–0.15, so the proposal was too wide.
+    - Stage 3 (`dynare/run_extend.sh`): each chain continues for another 150,000 draws, with the covariance of the stage-2 draws as the proposal.
+      The scale was chosen per variant from a 3,000-draw pilot to target acceptance near 0.25 (0.25 for the Taylor variants, 0.20 for McCallum).
+      The plan was to keep only the stage-3 draws (`mh_drop` = 0.625 of 400,000).
+      On those, every parameter again passed the univariate test (max PSRF 1.019 Taylor, 1.016 spliced rate) but MPSRF did not (1.121, 1.115), with minimum effective sample sizes of 106–182 stored draws.
+      The chains' mean log posteriors agreed (4326.5 vs 4326.1 for Taylor, within-chain s.d. 4.8), and MPSRF rose when the sample was halved, which points to Monte Carlo noise rather than chains in different regions.
+    - **The burn-in was then widened to keep stages 2 and 3 (`mh_drop` = 0.25), after seeing the stage-3 result** (user decision).
+      The report shows the stage-3-only diagnostics next to the kept-draw ones.
+    - Priors, model and data are unchanged between stages; only the proposal changes, which leaves the target posterior unchanged.
       Brooks–Gelman PSRF and MPSRF on the kept draws are computed in `src/06_dsge_export.py` and reported as pass or fail at 1.1.
+    - The Taylor baseline's stage 2 was run with Dynare's `mh_recover` after an interruption rather than through `split_chain.m`/`merge_chains.m`.
+      Both routes continue each chain from its last stored draw with the same proposal, so the draws are statistically equivalent.
 
 ## Galí–Monacelli benchmark (`dynare/gm/gm.mod`)
 

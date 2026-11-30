@@ -1,0 +1,145 @@
+{
+  "basal_taylor": {
+    "label": "Basal et al., Taylor rule (baseline)",
+    "convergence": {
+      "chains": 2,
+      "kept_draws_per_chain_thinned": 30000,
+      "stage_draws": [
+        100000,
+        150000,
+        150000
+      ],
+      "mh_drop": 0.25,
+      "max_psrf": 1.0117554634249724,
+      "worst_parameter": "stderr e_muF",
+      "mpsrf": 1.0623386591056125,
+      "min_ess": 322.21160990340263,
+      "threshold": 1.1,
+      "n_params_above_threshold": 0,
+      "passed": true,
+      "last_stage": {
+        "max_psrf": 1.0186946551258214,
+        "mpsrf": 1.1210226604364624,
+        "min_ess": 182.2368264079579
+      },
+      "max_stage_shift_sd": 0.241881147295446,
+      "max_stage_shift_parameter": "stderr e_ls"
+    },
+    "mh": {
+      "blocks": 2,
+      "draws_per_chain": 400000,
+      "stage_draws": "100000;150000;150000",
+      "mh_drop": 0.25,
+      "jscale": 0.3763,
+      "acceptance_chain1": 0.2167,
+      "acceptance_chain2": 0.2524,
+      "log_mdd_laplace": 4259.228782,
+      "log_mdd_mhm": 4259.593549
+    }
+  },
+  "basal_mccallum": {
+    "label": "Basal et al., McCallum rule",
+    "convergence": {
+      "chains": 2,
+      "kept_draws_per_chain_thinned": 30000,
+      "stage_draws": [
+        100000,
+        150000,
+        150000
+      ],
+      "mh_drop": 0.25,
+      "max_psrf": 1.0068991392114384,
+      "worst_parameter": "etaCD",
+      "mpsrf": 1.0976489495429866,
+      "min_ess": 74.29424497184431,
+      "threshold": 1.1,
+      "n_params_above_threshold": 0,
+      "passed": true,
+      "last_stage": {
+        "max_psrf": 1.0379678968619501,
+        "mpsrf": 1.2181902945548007,
+        "min_ess": 197.2108074909654
+      },
+      "max_stage_shift_sd": 0.46447405734403957,
+      "max_stage_shift_parameter": "thetaHs"
+    },
+    "mh": {
+      "blocks": 2,
+      "draws_per_chain": 400000,
+      "stage_draws": "100000;150000;150000",
+      "mh_drop": 0.25,
+      "jscale": 0.3509,
+      "acceptance_chain1": 0.1886,
+      "acceptance_chain2": 0.3011,
+      "log_mdd_laplace": 4241.278923,
+      "log_mdd_mhm": 4244.632709
+    }
+  },
+  "basal_taylor_splice": {
+    "label": "Basal et al., Taylor rule, spliced policy rate",
+    "convergence": {
+      "chains": 2,
+      "kept_draws_per_chain_thinned": 30000,
+      "stage_draws": [
+        100000,
+        150000,
+        150000
+      ],
+      "mh_drop": 0.25,
+      "max_psrf": 1.0083146861976484,
+      "worst_parameter": "stderr e_muF",
+      "mpsrf": 1.0488033463655857,
+      "min_ess": 216.41196482589004,
+      "threshold": 1.1,
+      "n_params_above_threshold": 0,
+      "passed": true,
+      "last_stage": {
+        "max_psrf": 1.0160210338254343,
+        "mpsrf": 1.114892962296292,
+        "min_ess": 106.26859113795499
+      },
+      "max_stage_shift_sd": 0.3248964805740324,
+      "max_stage_shift_parameter": "thetaHs"
+    },
+    "mh": {
+      "blocks": 2,
+      "draws_per_chain": 400000,
+      "stage_draws": "100000;150000;150000",
+      "mh_drop": 0.25,
+      "jscale": 0.3763,
+      "acceptance_chain1": 0.2393,
+      "acceptance_chain2": 0.2599,
+      "log_mdd_laplace": 4258.90148,
+      "log_mdd_mhm": 4258.877178
+    }
+  },
+  "gm": {
+    "label": "Gal\u00ed-Monacelli",
+    "convergence": {
+      "chains": 2,
+      "kept_draws_per_chain_thinned": 5000,
+      "stage_draws": [
+        100000
+      ],
+      "mh_drop": 0.5,
+      "max_psrf": 1.019454307516493,
+      "worst_parameter": "phiS",
+      "mpsrf": 1.0583011454212412,
+      "min_ess": 275.45219863042587,
+      "threshold": 1.1,
+      "n_params_above_threshold": 0,
+      "passed": true
+    },
+    "mh": {
+      "blocks": 2.0,
+      "draws_per_chain": 100000.0,
+      "stage_draws": 100000.0,
+      "mh_drop": 0.5,
+      "jscale": 0.4,
+      "acceptance_chain1": 0.4358,
+      "acceptance_chain2": 0.4384,
+      "log_mdd_laplace": 1622.411709,
+      "log_mdd_mhm": 1623.011413
+    }
+  }
+}

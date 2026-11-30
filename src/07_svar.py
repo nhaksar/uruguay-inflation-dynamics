@@ -117,9 +117,13 @@ def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str) -> dict:
                                ("cholesky", chol_draws, {"exchange_rate": chol_cols["exchange_rate"], "monetary": chol_cols["monetary"]})):
         for shock, col in cols.items():
             for h in cfg["pass_through_horizons"]:
-                ratio = draws[:, h, names.index("cpi"), col] / draws[:, h, names.index("fx"), col]
+                cpi, fx = draws[:, h, names.index("cpi"), col], draws[:, h, names.index("fx"), col]
+                ratio = cpi / fx
+                # A ratio is pass-through only while the peso is still weaker than before the shock.
                 pt_rows.append(dict(identification=ident, shock=shock, horizon=h,
-                                    **{k: float(np.nanquantile(ratio, p)) for k, p in QUANTILES.items()}))
+                                    **{k: float(np.nanquantile(ratio, p)) for k, p in QUANTILES.items()},
+                                    fx_median=float(np.median(fx)), cpi_median=float(np.median(cpi)),
+                                    depreciated_share=float(np.mean(fx > 0))))
     fevd_rows = []
     for ident, shares, shock_names in (("cholesky", np.array(chol_fevd), chol_names), ("sign", np.array(sign_fevd), sign_names)):
         for h in cfg["pass_through_horizons"]:

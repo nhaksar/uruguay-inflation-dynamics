@@ -24,7 +24,7 @@ from lib.plotting import BAND_FILL, SERIES, TEXT_2, apply_style, plt, save  # no
 DSGE = OUTPUT / "dsge"
 VARIANTS = {"basal_taylor": "Basal et al., Taylor rule (baseline)", "basal_mccallum": "Basal et al., McCallum rule",
             "basal_taylor_splice": "Basal et al., Taylor rule, spliced policy rate", "gm": "Galí-Monacelli"}
-PT_QUARTERS = {6: 2, 12: 4, 24: 8}
+PT_QUARTERS = {3: 1, 6: 2, 12: 4, 24: 8}
 IRF_SHOCKS = {"e_R": "Monetary policy", "e_zeta": "Risk premium", "e_ys": "Foreign demand",
               "e_pCos": "Commodity prices", "e_muF": "Cost-push (imports)"}
 IRF_VARS = {"pi_obs": "CPI inflation", "piH_obs": "Home-goods inflation", "piF_obs": "Imported-goods inflation",
@@ -75,8 +75,11 @@ def pass_through(tag: str) -> pd.DataFrame:
         for months, q in PT_QUARTERS.items():
             at = sub[sub.horizon == q - 1]  # horizon index 0 = impact quarter; q quarters cumulated
             ratio = at.cum_pi / at.cum_piS
+            # A ratio is pass-through only while the peso is still weaker than before the shock.
             rows.append(dict(shock=shock, months=months, median=ratio.median(), p05=ratio.quantile(0.05),
-                             p16=ratio.quantile(0.16), p84=ratio.quantile(0.84), p95=ratio.quantile(0.95)))
+                             p16=ratio.quantile(0.16), p84=ratio.quantile(0.84), p95=ratio.quantile(0.95),
+                             fx_median=at.cum_piS.median(), cpi_median=at.cum_pi.median(),
+                             depreciated_share=float((at.cum_piS > 0).mean())))
     return pd.DataFrame(rows)
 
 

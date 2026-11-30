@@ -9,7 +9,7 @@ Bands are 68% (16th to 84th percentile, or ±1 HAC standard error for local proj
   Part of that rise is the depreciation fading rather than prices catching up: the peso's move shrinks to 51% of its 6-month size by 24 months while the CPI response grows by 60%.
 - Local projections give lower pass-through (0.08, 0.11, 0.15) and Galí-Monacelli gives 0.28, 0.25, 0.21; all estimates stay well below one at two years.
 - The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by 1.8% on impact, but the peso is stronger than before the shock within a year (in 100% of draws at 12 months) and the CPI falls throughout (-0.36% at 12 months); section 4 discusses why.
-- A policy rate 1 pp higher lowers the price level after 12 months in every estimate normalised that way, from -0.10% (the call-rate SVAR) to -0.28% (the Basal et al. DSGE); the least precise is the T-bill SVAR (68% band -0.63 to -0.09). Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact.
+- A policy rate 1 pp higher lowers the price level after 12 months in every estimate normalised that way, from -0.10% (the call-rate SVAR) to -0.31% (the T-bill SVAR); the least precise is the T-bill SVAR (68% band -0.70 to -0.11). Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact.
 - Expectations respond: a 1% depreciation driven by a risk-premium shock raises analysts' 12-month-ahead inflation expectations by 0.07 pp after 6 months (s.e. 0.03); a 1 pp rise in the call rate lowers them by 0.09 pp after 12 months (s.e. 0.04).
 - All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each), with a burn-in for the Basal et al. variants widened after the planned one failed the multivariate test (section 2.1).
 
@@ -210,7 +210,7 @@ We read this as a correlation, not causal asymmetric pass-through: observed exch
 | DSGE Basal et al. (Taylor) [rate +1 pp on impact]           | -0.28 [-0.37, -0.22] | -0.26 [-0.34, -0.20] | -0.48 [-0.62, -0.37] | -0.13 [-0.19, -0.09] | nan                             | nan                             |
 | DSGE Galí-Monacelli [one-s.d. shock (rate falls on impact)] | -0.61 [-0.75, -0.51] | -1.46 [-1.64, -1.31] | -0.97 [-1.19, -0.79] | -1.25 [-1.44, -1.06] | nan                             | nan                             |
 | SVAR sign, call rate (2005-)                                | -0.10 [-0.24, -0.05] | nan                  | -0.13 [-0.32, -0.06] | nan                  | -0.06 [-0.23, -0.01]            | -0.04 [-0.10, -0.02]            |
-| SVAR sign, T-bill rate (2008-12-)                           | -0.27 [-0.63, -0.09] | nan                  | -0.28 [-0.69, -0.08] | nan                  | -0.03 [-0.47, 0.27]             | -0.04 [-0.30, 0.13]             |
+| SVAR sign, T-bill rate (2008-12-)                           | -0.31 [-0.70, -0.11] | nan                  | -0.33 [-0.76, -0.10] | nan                  | -0.07 [-0.58, 0.26]             | -0.08 [-0.33, 0.11]             |
 | LP-IV, instrument = SVAR monetary shock (call rate)         | -0.19 [-0.29, -0.10] | nan                  | -0.16 [-0.28, -0.03] | nan                  | nan                             | nan                             |
 
 **Inflation variance shares** (DSGE: quarterly CPI inflation at 4 quarters; SVAR: CPI level at 12 months):
@@ -237,7 +237,7 @@ We have not established whether this reflects the data or our implementation (th
 It is the main open question about the DSGE results, and it is why the comparison table reports no Basal pass-through at 6 to 24 months.
 
 **Monetary transmission.** The call rate was not the policy instrument before September 2007 or between July 2013 and August 2020, when it ranged from 4.3% to 23.3%, so shocks identified from it probably mix policy with money-market noise.
-Replacing it with the T-bill yield gives a larger 12-month price response (-0.27% against -0.10%) that is less precisely estimated (68% band -0.63 to -0.09, against -0.24 to -0.05); the T-bill sample is also shorter.
+Replacing it with the T-bill yield gives a larger 12-month price response (-0.31% against -0.10%) that is less precisely estimated (68% band -0.70 to -0.11, against -0.24 to -0.05); the T-bill sample is also shorter.
 
 **Variance shares.** The SVAR attributes 36% of the 12-month CPI forecast-error variance to risk-premium shocks and 28% to supply shocks; the Basal DSGE gives risk-premium shocks 5% of 4-quarter inflation variance.
 The SVAR's risk-premium shock is its only domestic shock restricted to depreciate the peso and raise prices together, so it probably absorbs import-price, commodity and food-price shocks that the DSGE models separately (imported-goods mark-ups and other cost-push shocks 25%, international 22%, fruit, vegetable and administered (FVA) prices 19%).

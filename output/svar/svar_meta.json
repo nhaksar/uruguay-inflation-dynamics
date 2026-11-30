@@ -24,7 +24,7 @@
     ]
   },
   "post2007": {
-    "accepted": 194,
+    "accepted": 198,
     "lags": 3,
     "n_obs": 225,
     "sample": [
@@ -33,7 +33,7 @@
     ]
   },
   "tbill_rate": {
-    "accepted": 487,
+    "accepted": 483,
     "lags": 3,
     "n_obs": 210,
     "sample": [

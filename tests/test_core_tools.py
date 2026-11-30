@@ -66,6 +66,17 @@ def test_match_signs_should_flip_columns_to_meet_restrictions():
     assert assignment == [(1, -1)]
 
 
+def test_match_signs_should_find_an_assignment_when_the_first_fitting_column_is_needed_later():
+    # column 0 fits both shocks, column 1 fits only "first"; a greedy match gives column 0 to
+    # "first" and then finds nothing for "second", although first=1, second=0 is admissible
+    irf = np.zeros((1, 2, 2))
+    irf[0, :, 0] = [1.0, 1.0]
+    irf[0, :, 1] = [1.0, -1.0]
+    restrictions = {"first": {"a": 1}, "second": {"a": 1, "b": 1}}
+    assignment = match_signs(irf, restrictions, ["a", "b"], n_foreign=0, horizons=0)
+    assert assignment == [(1, 1), (0, 1)]
+
+
 def test_drop_burn_in_should_keep_only_stage_two_draws_of_a_two_stage_chain():
     chain = np.arange(250).reshape(250, 1)  # 100 stage-1 draws, then 150 stage-2 draws
     kept = drop_burn_in(chain, mh_drop=0.4)

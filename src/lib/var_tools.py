@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 import numpy as np
@@ -101,18 +102,22 @@ def match_signs(irf: np.ndarray, restrictions: dict[str, dict[str, int]], names:
                 horizons: int) -> list[tuple[int, int]] | None:
     """Assign each restricted shock to a distinct domestic column (possibly sign-flipped) meeting its signs.
 
-    Returns [(column, flip), ...] in the order of `restrictions`, or None if no assignment exists."""
+    Returns [(column, flip), ...] in the order of `restrictions`, or None if no assignment exists.
+    Searches every column permutation (in lexicographic order) because a greedy match can hand an
+    early shock the only column that a later shock fits."""
     domestic = range(n_foreign, irf.shape[2])
-    assignment: list[tuple[int, int]] = []
-    for signs in restrictions.values():
-        used = {col for col, _ in assignment}
-        found = next(((col, flip) for col in domestic if col not in used for flip in (1, -1)
-                      if all(np.all(flip * irf[:horizons + 1, names.index(var), col] * sign >= 0)
-                             for var, sign in signs.items())), None)
-        if found is None:
-            return None
-        assignment.append(found)
-    return assignment
+
+    def flip_that_fits(signs: dict[str, int], col: int) -> int | None:
+        return next((flip for flip in (1, -1)
+                     if all(np.all(flip * irf[:horizons + 1, names.index(var), col] * sign >= 0)
+                            for var, sign in signs.items())), None)
+
+    fits = [{col: flip_that_fits(signs, col) for col in domestic} for signs in restrictions.values()]
+    for columns in itertools.permutations(domestic, len(fits)):
+        flips = [shock_fits[col] for shock_fits, col in zip(fits, columns)]
+        if all(flip is not None for flip in flips):
+            return list(zip(columns, flips))
+    return None
 
 
 def fevd(irf: np.ndarray) -> np.ndarray:

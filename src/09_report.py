@@ -11,9 +11,12 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.common import CONFIG, OUTPUT, PROCESSED, ROOT  # noqa: E402
-from lib.report_tables import (DSGE, LP, SVAR, dsge_param_table, fmt, load_json, lp_row,  # noqa: E402
-                               monetary_table, pass_through_table, variance_table)
-from lib.report_sections import disagreement_section, expectations_section, limitations_section  # noqa: E402
+from lib.report_tables import (DSGE, LP, SVAR, dsge_param_table, dsge_pass_through, fmt, load_json,  # noqa: E402
+                               lp_row, monetary_table, pass_through_footnote, pass_through_table, variance_table)
+from lib.report_facts import monetary_facts, share_facts, shock_path  # noqa: E402
+from lib.report_convergence import convergence_table, shift_sentence, stage3_sentence  # noqa: E402
+from lib.report_sections import (basal_pt_bullet, disagreement_section, expectations_section,  # noqa: E402
+                                 limitations_section, monetary_bullet)
 
 REPORT = ROOT / "report" / "report.md"
 
@@ -32,14 +35,17 @@ def facts() -> dict:
     f["exp_last"] = m.exp_analysts_12m.dropna().iloc[-1]
     f["exp_gap_mean"] = (m.exp_analysts_12m - yoy.shift(-12)).loc["2005":"2025"].mean()
     svar = pd.read_csv(SVAR / "baseline" / "pass_through.csv")
-    sv = svar[(svar.identification == "sign") & (svar.shock == "risk_premium")].set_index("horizon")["median"]
-    f["svar_pt"] = sv.to_dict()
-    lp = {h: lp_row("cpi", "pt_rp_iv", h).coef for h in (6, 12, 24)}
-    f["lp_pt"] = lp
-    dsge = pd.read_csv(DSGE / "basal_taylor" / "pass_through.csv")
-    f["dsge_pt"] = dsge[dsge.shock == "e_zeta"].set_index("months")["median"].to_dict()
-    gm = pd.read_csv(DSGE / "gm" / "pass_through.csv")
-    f["gm_pt"] = gm[gm.shock == "e_zeta"].set_index("months")["median"].to_dict()
+    f["svar_ptdf"] = svar[(svar.identification == "sign") & (svar.shock == "risk_premium")].set_index("horizon")
+    f["svar_pt"] = f["svar_ptdf"]["median"].to_dict()
+    f["lp_ptdf"] = {h: lp_row("cpi", "pt_rp_iv", h) for h in (6, 12, 24)}
+    f["lp_pt"] = {h: r.coef for h, r in f["lp_ptdf"].items()}
+    f["dsge_ptdf"], f["gm_ptdf"] = dsge_pass_through("basal_taylor"), dsge_pass_through("gm")
+    f["gm_pt"] = f["gm_ptdf"]["median"].to_dict()
+    f["basal_params"] = pd.read_csv(DSGE / "basal_taylor" / "posterior_params.csv").set_index("name")
+    f["paper_params"] = yaml.safe_load((CONFIG / "basal2016_estimates.yaml").read_text(encoding="utf-8"))["taylor"]
+    f["basal_rp_path"] = shock_path("basal_taylor")
+    f["monetary"] = monetary_facts()
+    f["shares"] = share_facts()
     f["exp_rp"] = lp_row("exp12", "rp_shock_iv", 6)
     f["exp_mon"] = lp_row("exp12", "monetary_sign_iv", 12)
     states = pd.read_csv(LP / "lp_state_dependence.csv")
@@ -53,54 +59,6 @@ def facts() -> dict:
     f["svar_meta"] = load_json(SVAR / "svar_meta.json")
     f["lp_meta"] = load_json(LP / "lp_meta.json")
     return f
-
-
-def convergence_table(summary: dict) -> pd.DataFrame:
-    rows = []
-    for tag, s in summary.items():
-        c, mh = s["convergence"], s["mh"]
-        kept = int(round(int(mh["draws_per_chain"]) * (1 - c["mh_drop"])))
-        last = c.get("last_stage")
-        rows.append({"Variant": s["label"], "Chains × draws": f"{c['chains']} × {int(mh['draws_per_chain']):,}",
-                     "Kept per chain": f"{kept:,}",
-                     "Last-stage acceptance": f"{mh['acceptance_chain1']:.2f} / {mh['acceptance_chain2']:.2f}",
-                     "Max PSRF (parameter)": f"{c['max_psrf']:.3f} ({c['worst_parameter']})",
-                     "MPSRF": f"{c['mpsrf']:.3f}", "Min ESS": f"{c['min_ess']:.0f}",
-                     f"Pass (< {c['threshold']})": "yes" if c["passed"] else "**no**",
-                     "Stage 3 only: max PSRF / MPSRF / min ESS":
-                         f"{last['max_psrf']:.3f} / {last['mpsrf']:.3f} / {last['min_ess']:.0f}" if last else "n/a",
-                     "Max stage 2→3 shift, s.d. (parameter)":
-                         f"{c['max_stage_shift_sd']:.2f} ({c['max_stage_shift_parameter']})" if last else "n/a",
-                     "log MDD (Laplace / MHM)": f"{mh['log_mdd_laplace']:.1f} / {mh['log_mdd_mhm']:.1f}"})
-    return pd.DataFrame(rows)
-
-
-def stage3_sentence(summary: dict) -> str:
-    """Describe the stage-3-only diagnostics of the Basal variants from the numbers, not from memory."""
-    basal = {s["label"]: s["convergence"] for tag, s in summary.items() if tag.startswith("basal")}
-    threshold = next(iter(basal.values()))["threshold"]
-    univariate_fail = [k for k, c in basal.items() if c["last_stage"]["max_psrf"] >= threshold]
-    mpsrf_fail = [k for k, c in basal.items() if c["last_stage"]["mpsrf"] >= threshold]
-    ess = [c["last_stage"]["min_ess"] for c in basal.values()]
-    univariate = ("every parameter passes the univariate test in every variant" if not univariate_fail
-                  else f"the univariate test fails for {', '.join(univariate_fail)}")
-    multivariate = (f"the multivariate MPSRF fails for {', '.join(mpsrf_fail)}" if mpsrf_fail
-                    else "the multivariate MPSRF passes too")
-    joiner = "but" if mpsrf_fail else "and"
-    return (f"On stage 3 alone {univariate}, {joiner} {multivariate} (last diagnostics column); "
-            f"the smallest effective sample sizes are {min(ess):.0f} to {max(ess):.0f}.")
-
-
-def shift_sentence(summary: dict) -> str:
-    """Name the variant with the least settled chains, from the diagnostics."""
-    basal = {s["label"]: s["convergence"] for tag, s in summary.items() if tag.startswith("basal")}
-    worst = max(basal, key=lambda k: basal[k]["max_stage_shift_sd"])
-    lowest_ess = min(basal, key=lambda k: basal[k]["min_ess"])
-    c = basal[worst]
-    return (f"The least settled variant on these measures is {worst} (stage shift {c['max_stage_shift_sd']:.2f} s.d. in "
-            f"`{c['max_stage_shift_parameter']}`); the lowest ESS is {basal[lowest_ess]['min_ess']:.0f} ({lowest_ess}). "
-            f"At that ESS the Monte Carlo standard error of a posterior mean is about "
-            f"{basal[lowest_ess]['min_ess'] ** -0.5:.2f} posterior standard deviations for the slowest-mixing parameter.")
 
 
 def paper_comparison() -> pd.DataFrame:
@@ -182,8 +140,10 @@ def build() -> str:
         "## TL;DR",
         "",
         f"- Exchange-rate pass-through to the CPI is partial and slow: after a risk-premium shock that depreciates the peso, the SVAR puts it at {f['svar_pt'][6]:.2f} at 6 months, {f['svar_pt'][12]:.2f} at 12 months and {f['svar_pt'][24]:.2f} at 24 months.",
-        f"- Local projections give lower pass-through ({f['lp_pt'][6]:.2f}, {f['lp_pt'][12]:.2f}, {f['lp_pt'][24]:.2f}), and the estimated Basal et al. DSGE gives {f['dsge_pt'][6]:.2f}, {f['dsge_pt'][12]:.2f}, {f['dsge_pt'][24]:.2f}; the methods agree that pass-through is well below one at two years and disagree on how fast it builds.",
-        f"- Monetary tightening lowers prices, but the call-rate-based estimates are imprecise because the call rate was not the instrument in 2005-2007 and 2013-2020; using the T-bill yield gives a clearer response (table below).",
+        f"  Part of that rise is the depreciation fading rather than prices catching up: the peso's move shrinks to {f['svar_ptdf'].at[24, 'fx_median'] / f['svar_ptdf'].at[6, 'fx_median']:.0%} of its 6-month size by 24 months while the CPI response grows by {f['svar_ptdf'].at[24, 'cpi_median'] / f['svar_ptdf'].at[6, 'cpi_median'] - 1:.0%}.",
+        f"- Local projections give lower pass-through ({f['lp_pt'][6]:.2f}, {f['lp_pt'][12]:.2f}, {f['lp_pt'][24]:.2f}) and Galí-Monacelli gives {f['gm_pt'][6]:.2f}, {f['gm_pt'][12]:.2f}, {f['gm_pt'][24]:.2f}; all estimates stay well below one at two years.",
+        basal_pt_bullet(f),
+        monetary_bullet(f["monetary"]),
         f"- Expectations respond: a 1% depreciation driven by a risk-premium shock raises analysts' 12-month-ahead inflation expectations by {f['exp_rp'].coef:.2f} pp after 6 months (s.e. {f['exp_rp'].se:.2f}); a 1 pp rise in the call rate lowers them by {-f['exp_mon'].coef:.2f} pp after 12 months (s.e. {f['exp_mon'].se:.2f}).",
         ("- All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each), with a burn-in for the Basal et al. variants widened after the planned one failed the multivariate test (section 2.1)." if conv_ok else
          f"- **Brooks-Gelman diagnostics fail for: {', '.join(failed)}.** Results from those variants are reported but should not be relied on."),
@@ -192,7 +152,7 @@ def build() -> str:
         "",
         f"Sample: January 2005 to the latest common month ({f['svar_meta']['baseline']['sample'][1][:7]} for the SVAR, 2026Q2 for the DSGE); the rate-instrument era from September 2007 is the robustness sample.",
         f"Headline inflation averaged {f['infl_mean']:.1f}% a year since 2005 and was {f['infl_last']:.1f}% in {f['infl_last_date']:%B %Y}.",
-        f"Analysts' 12-month expectations (median) were {f['exp_last']:.1f}% in the latest survey and exceeded inflation outturns by {f['exp_gap_mean']:.1f} pp on average (2005-2025).",
+        f"Analysts' 12-month expectations (median) were {f['exp_last']:.1f}% in the latest survey and were {abs(f['exp_gap_mean']):.1f} pp {'above' if f['exp_gap_mean'] > 0 else 'below'} the inflation outturn 12 months later on average (2005-2025).",
         "Full inventory, sources, retrieval dates and breaks: `data/README.md`.",
         "",
         md(regimes_table()),
@@ -284,6 +244,8 @@ def build() -> str:
         "**Exchange-rate pass-through** (cumulative CPI change ÷ cumulative peso depreciation):",
         "",
         md(pt_tab),
+        "",
+        pass_through_footnote(),
         "",
         "**Monetary transmission** (% response of the price level and activity to a policy rate 1 pp higher on impact):",
         "",

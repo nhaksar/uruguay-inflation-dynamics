@@ -4,8 +4,9 @@
 # random-walk proposal (Dynare load_mh_file + use_mh_covariance_matrix), scaled by that stage's JSCALE.
 # Priors, model and data never change between stages.
 #   Stage 2: proposal from the stage-1 draws, scale 0.35; acceptance came out at 0.10-0.15.
-#   Stage 3: proposal from the stage-2 draws, scale lowered after a 3,000-draw pilot (dynare/build/pilot_jscale.sh)
-#            to target an acceptance rate near 0.25.
+#   Stage 3: proposal from the stage-2 draws, with the scale picked per variant from a 3,000-draw pilot to target
+#            an acceptance rate near 0.25. Pilot acceptance at scales 0.20 / 0.12: Taylor 0.353 / 0.551,
+#            McCallum 0.224 / 0.517, spliced rate 0.371 / 0.623.
 # The posterior analysis keeps only the stage-3 draws (mh_drop = 250,000 / 400,000).
 #
 # Every chain runs in its own Octave process: Dynare's parallel toolbox does not work under Octave 11
@@ -16,7 +17,13 @@
 set -u
 cd "$(dirname "$0")"
 STAGE_DRAWS=(150000 150000)
-STAGE_JSCALE=(0.35 0.20)
+stage_jscale() {  # stage_jscale <stage> <tag>
+  if [ "$1" = 2 ]; then echo 0.35; return; fi
+  case "$2" in
+    basal_mccallum) echo 0.20 ;;
+    *) echo 0.25 ;;
+  esac
+}
 STAGE1_DRAWS=100000
 total=$STAGE1_DRAWS
 for d in "${STAGE_DRAWS[@]}"; do total=$((total + d)); done
@@ -55,7 +62,7 @@ extend_variant() {
   for i in "${!STAGE_DRAWS[@]}"; do
     local stage=$((i + 2))
     if [ "$stage" -ge "${FIRST_STAGE:-2}" ]; then
-      extend_stage "$tag" "${STAGE_DRAWS[$i]}" "${STAGE_JSCALE[$i]}" "$stage" "$before" || return 1
+      extend_stage "$tag" "${STAGE_DRAWS[$i]}" "$(stage_jscale "$stage" "$tag")" "$stage" "$before" || return 1
     fi
     before=$((before + STAGE_DRAWS[i]))
   done

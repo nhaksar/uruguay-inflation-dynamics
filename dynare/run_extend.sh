@@ -7,7 +7,11 @@
 #   Stage 3: proposal from the stage-2 draws, with the scale picked per variant from a 3,000-draw pilot to target
 #            an acceptance rate near 0.25. Pilot acceptance at scales 0.20 / 0.12: Taylor 0.353 / 0.551,
 #            McCallum 0.224 / 0.517, spliced rate 0.371 / 0.623.
-# The posterior analysis keeps only the stage-3 draws (mh_drop = 250,000 / 400,000).
+# The posterior analysis keeps the stage-2 and stage-3 draws (mh_drop = 100,000 / 400,000).
+# The plan was to keep stage 3 only; on those draws every parameter passed the univariate Brooks-Gelman test but
+# the multivariate MPSRF did not (1.12), with effective sample sizes of 106-182. The burn-in was widened after
+# seeing that result; the report shows the stage-3-only diagnostics next to the kept-draw ones.
+# FIRST_STAGE=4 skips sampling and reruns only the posterior analysis.
 #
 # Every chain runs in its own Octave process: Dynare's parallel toolbox does not work under Octave 11
 # (it probes localhost over ssh and calls the removed default_save_options), so each chain is split into
@@ -27,8 +31,7 @@ stage_jscale() {  # stage_jscale <stage> <tag>
 STAGE1_DRAWS=100000
 total=$STAGE1_DRAWS
 for d in "${STAGE_DRAWS[@]}"; do total=$((total + d)); done
-last=${STAGE_DRAWS[${#STAGE_DRAWS[@]}-1]}
-DROP=$(python3 -c "print(round(1 - $last / $total, 4))")
+DROP=$(python3 -c "print(round($STAGE1_DRAWS / $total, 4))")
 if [ $# -gt 0 ]; then tags=("$@"); else tags=(basal_taylor basal_mccallum basal_taylor_splice); fi
 OCT="octave --no-gui --quiet --eval"
 

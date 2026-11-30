@@ -59,6 +59,24 @@ def drop_burn_in(draws: np.ndarray, mh_drop: float) -> np.ndarray:
     return draws[int(round(len(draws) * mh_drop)):]
 
 
+def effective_sample_size(draws: np.ndarray) -> float:
+    """ESS of one chain of one parameter, using Geyer's initial positive sequence of autocorrelations."""
+    centred = draws - draws.mean()
+    n = len(centred)
+    spectrum = np.abs(np.fft.rfft(centred, 2 * n)) ** 2
+    acf = np.fft.irfft(spectrum)[:n] / (centred.var() * n)
+    tau, lag = 1.0, 1
+    while lag + 1 < n and acf[lag] + acf[lag + 1] > 0:
+        tau += 2 * (acf[lag] + acf[lag + 1])
+        lag += 2
+    return n / tau
+
+
+def min_ess(chains: list[np.ndarray]) -> float:
+    """Smallest ESS over parameters, summed across chains (in the units of the draws given, e.g. thinned)."""
+    return min(sum(effective_sample_size(c[:, j]) for c in chains) for j in range(chains[0].shape[1]))
+
+
 def psrf(chains: list[np.ndarray]) -> np.ndarray:
     """Gelman-Rubin potential scale reduction factor per column (chains: list of n x k arrays)."""
     m, n = len(chains), min(len(c) for c in chains)

@@ -6,7 +6,7 @@ import pytest
 
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
-from lib.dsge_post import drop_burn_in, mpsrf, psrf
+from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf
 from lib.lp_tools import iv_hac
 from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
 
@@ -75,6 +75,17 @@ def test_drop_burn_in_should_keep_only_stage_two_draws_of_a_two_stage_chain():
 def test_drop_burn_in_should_reject_shares_outside_unit_interval():
     with pytest.raises(ValueError):
         drop_burn_in(np.zeros((10, 1)), mh_drop=1.0)
+
+
+def test_effective_sample_size_should_match_ar1_theory():
+    rng = np.random.default_rng(3)
+    rho, n = 0.9, 200_000
+    x = np.zeros(n)
+    shocks = rng.standard_normal(n)
+    for t in range(1, n):
+        x[t] = rho * x[t - 1] + shocks[t]
+    expected = n * (1 - rho) / (1 + rho)
+    assert effective_sample_size(x) == pytest.approx(expected, rel=0.1)
 
 
 def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():

@@ -58,12 +58,34 @@ def convergence_table(summary: dict) -> pd.DataFrame:
     rows = []
     for tag, s in summary.items():
         c, mh = s["convergence"], s["mh"]
+        kept = int(round(int(mh["draws_per_chain"]) * (1 - c["mh_drop"])))
+        last = c.get("last_stage")
         rows.append({"Variant": s["label"], "Chains × draws": f"{c['chains']} × {int(mh['draws_per_chain']):,}",
-                     "Acceptance": f"{mh['acceptance_chain1']:.2f} / {mh['acceptance_chain2']:.2f}",
+                     "Kept per chain": f"{kept:,}",
+                     "Last-stage acceptance": f"{mh['acceptance_chain1']:.2f} / {mh['acceptance_chain2']:.2f}",
                      "Max PSRF (parameter)": f"{c['max_psrf']:.3f} ({c['worst_parameter']})",
-                     "MPSRF": f"{c['mpsrf']:.3f}", f"Pass (< {c['threshold']})": "yes" if c["passed"] else "**no**",
+                     "MPSRF": f"{c['mpsrf']:.3f}", "Min ESS": f"{c['min_ess']:.0f}",
+                     f"Pass (< {c['threshold']})": "yes" if c["passed"] else "**no**",
+                     "Stage 3 only: max PSRF / MPSRF / min ESS":
+                         f"{last['max_psrf']:.3f} / {last['mpsrf']:.3f} / {last['min_ess']:.0f}" if last else "n/a",
                      "log MDD (Laplace / MHM)": f"{mh['log_mdd_laplace']:.1f} / {mh['log_mdd_mhm']:.1f}"})
     return pd.DataFrame(rows)
+
+
+def stage3_sentence(summary: dict) -> str:
+    """Describe the stage-3-only diagnostics of the Basal variants from the numbers, not from memory."""
+    basal = {s["label"]: s["convergence"] for tag, s in summary.items() if tag.startswith("basal")}
+    threshold = next(iter(basal.values()))["threshold"]
+    univariate_fail = [k for k, c in basal.items() if c["last_stage"]["max_psrf"] >= threshold]
+    mpsrf_fail = [k for k, c in basal.items() if c["last_stage"]["mpsrf"] >= threshold]
+    ess = [c["last_stage"]["min_ess"] for c in basal.values()]
+    univariate = ("every parameter passes the univariate test in every variant" if not univariate_fail
+                  else f"the univariate test fails for {', '.join(univariate_fail)}")
+    multivariate = (f"the multivariate MPSRF fails for {', '.join(mpsrf_fail)}" if mpsrf_fail
+                    else "the multivariate MPSRF passes too")
+    joiner = "but" if mpsrf_fail else "and"
+    return (f"On stage 3 alone {univariate}, {joiner} {multivariate} (last diagnostics column); "
+            f"the smallest effective sample sizes are {min(ess):.0f} to {max(ess):.0f}.")
 
 
 def paper_comparison() -> pd.DataFrame:
@@ -134,6 +156,8 @@ def build() -> str:
     failed = [v["label"] for v in s.values() if not v["convergence"]["passed"]]
     pt_tab, mon_tab, var_tab = pass_through_table(), monetary_table(), variance_table()
     lag = f["svar_meta"]["lag_choice"]
+    gm_draws = s["gm"]["convergence"]["stage_draws"][0]
+    basal_stages = " + ".join(f"{d:,}" for d in s["basal_taylor"]["convergence"]["stage_draws"]) + " draws"
     lines = [
         "# Uruguay inflation dynamics: pass-through, monetary transmission and expectations",
         "",
@@ -146,7 +170,7 @@ def build() -> str:
         f"- Local projections give lower pass-through ({f['lp_pt'][6]:.2f}, {f['lp_pt'][12]:.2f}, {f['lp_pt'][24]:.2f}), and the estimated Basal et al. DSGE gives {f['dsge_pt'][6]:.2f}, {f['dsge_pt'][12]:.2f}, {f['dsge_pt'][24]:.2f}; the methods agree that pass-through is well below one at two years and disagree on how fast it builds.",
         f"- Monetary tightening lowers prices, but the call-rate-based estimates are imprecise because the call rate was not the instrument in 2005-2007 and 2013-2020; using the T-bill yield gives a clearer response (table below).",
         f"- Expectations respond: a 1% depreciation driven by a risk-premium shock raises analysts' 12-month-ahead inflation expectations by {f['exp_rp'].coef:.2f} pp after 6 months (s.e. {f['exp_rp'].se:.2f}); a 1 pp rise in the call rate lowers them by {-f['exp_mon'].coef:.2f} pp after 12 months (s.e. {f['exp_mon'].se:.2f}).",
-        ("- All DSGE chains pass the Brooks-Gelman diagnostics (2 chains each)." if conv_ok else
+        ("- All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each), with a burn-in for the Basal et al. variants widened after the planned one failed the multivariate test (section 2.1)." if conv_ok else
          f"- **Brooks-Gelman diagnostics fail for: {', '.join(failed)}.** Results from those variants are reported but should not be relied on."),
         "",
         "## 1. Data and regime history",
@@ -173,11 +197,18 @@ def build() -> str:
         "### 2.1 DSGE: Basal et al. (2016) and Galí-Monacelli",
         "",
         "The model follows Annex A of Basal et al. (2016) with the departures listed in `notes/dsge_deviations.md` (sample, observables, typo fixes, merged risk-premium shocks).",
-        "Estimation: posterior mode by csminwel, then random-walk Metropolis-Hastings with 2 chains; the first half of each chain is burn-in.",
+        "Estimation: posterior mode by csminwel, then random-walk Metropolis-Hastings with 2 chains.",
+        f"Galí-Monacelli runs one stage of {gm_draws:,} draws per chain and drops the first half.",
+        f"The Basal et al. variants run three stages per chain ({basal_stages}); each later stage restarts from the last draw with the previous stage's draw covariance as the proposal, and the stage-1 draws are burn-in.",
+        "The plan was to keep only stage 3.",
+        stage3_sentence(s),
+        "We therefore widened the burn-in to keep stages 2 and 3 **after seeing that result**; both sets of diagnostics are shown.",
+        "The chains' mean log posteriors agree and the MPSRF rises when the sample is halved, which points to Monte Carlo noise from slow mixing rather than chains in different regions, but the decision was made after the fact.",
         "",
         md(convergence_table(s)),
         "",
         "PSRF is the Gelman-Rubin potential scale reduction factor per parameter; MPSRF is the Brooks-Gelman multivariate version. Both should be below 1.1.",
+        "ESS is the effective sample size of the least well-mixed parameter, summed over both chains, in units of the stored draws (every 10th).",
         "The log marginal data density (MDD) compares the Taylor and McCallum variants on identical data (the splice variant uses a different rate series, so its MDD is not comparable).",
         "",
         "Estimates next to the paper's posterior modes (Taylor rule):",

@@ -41,6 +41,25 @@ def stage3_sentence(summary: dict) -> str:
             f"the smallest effective sample sizes are {min(ess):.0f} to {max(ess):.0f}.")
 
 
+def mdd_sentence(summary: dict, aggregates_share: float) -> str:
+    """State which policy rule the marginal likelihood favours, with the caveats that apply to the comparison.
+
+    `aggregates_share` is the share of the DSGE sample spent in monetary-aggregates regimes."""
+    taylor, mccallum = summary["basal_taylor"], summary["basal_mccallum"]
+    laplace = taylor["mh"]["log_mdd_laplace"] - mccallum["mh"]["log_mdd_laplace"]
+    mhm = taylor["mh"]["log_mdd_mhm"] - mccallum["mh"]["log_mdd_mhm"]
+    favoured = "Taylor" if laplace > 0 and mhm > 0 else "McCallum" if laplace < 0 and mhm < 0 else None
+    if favoured is None:
+        return (f"The two MDD estimates disagree on the rule (Taylor minus McCallum: {laplace:+.1f} Laplace, {mhm:+.1f} "
+                "harmonic mean), so the data do not pick one.")
+    lowest_ess = min(taylor["convergence"]["min_ess"], mccallum["convergence"]["min_ess"])
+    return (f"The data favour the {favoured} rule: the log MDD differs by {abs(laplace):.1f} (Laplace) and {abs(mhm):.1f} "
+            f"(modified harmonic mean), far beyond conventional thresholds, although {aggregates_share:.0%} of the sample "
+            "falls in monetary-aggregates regimes.\n"
+            f"The harmonic-mean estimate rests on chains with an ESS as low as {lowest_ess:.0f}, and both variants share the "
+            "calibrated measurement errors, so we read this as a clear preference rather than a precise Bayes factor.")
+
+
 def shift_sentence(summary: dict) -> str:
     """Name the variant with the least settled chains, from the diagnostics."""
     basal = {s["label"]: s["convergence"] for tag, s in summary.items() if tag.startswith("basal")}

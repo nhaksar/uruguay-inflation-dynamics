@@ -28,7 +28,7 @@ def lp_row(outcome: str, spec: str, months: int) -> pd.Series:
 
 DSGE_PT = (("basal_taylor", "DSGE Basal et al. (Taylor), risk-premium shock"),
            ("basal_mccallum", "DSGE Basal et al. (McCallum), risk-premium shock"),
-           ("gm", "DSGE Galí-Monacelli, risk-sharing wedge"))
+           ("gm", "DSGE Galí-Monacelli, risk-sharing wedge (mostly the calibrated import share)"))
 
 
 def dsge_pass_through(tag: str) -> pd.DataFrame:
@@ -94,20 +94,27 @@ def monetary_table() -> pd.DataFrame:
                 r = mt[(mt.response == resp) & (mt.months == m)].iloc[0]
                 cells[f"{name}, {m}m"] = fmt(r["median"], r.p16, r.p84)
         rows.append({"Method": f"{label} [{mt.normalisation.iloc[0]}]", **cells})
-    for tag, label in (("baseline", "SVAR sign, call rate (2005-)"), ("tbill_rate", "SVAR sign, T-bill rate (2008-12-)")):
-        irf = pd.read_csv(SVAR / tag / "irf_sign.csv")
+    for tag, ident, shock, label in (
+            ("baseline", "sign", "monetary", "SVAR sign, call rate (2005-)"),
+            ("tbill_rate", "sign", "monetary", "SVAR sign, T-bill rate (2008-12-)"),
+            ("dummies_2008q4", "sign", "monetary", "SVAR sign, call rate, 2008Q4 dummies"),
+            ("baseline", "chol", "chol_rate", "SVAR Cholesky, call rate (2005-) [CPI sign not restricted]")):
+        irf = pd.read_csv(SVAR / tag / f"irf_{ident}.csv")
         cells = {}
         for m in (12, 24):
             for var, name in (("cpi", "CPI"), ("activity", "Activity (manufacturing)")):
-                r = irf[(irf.shock == "monetary") & (irf.variable == var) & (irf.horizon == m)].iloc[0]
+                r = irf[(irf.shock == shock) & (irf.variable == var) & (irf.horizon == m)].iloc[0]
                 cells[f"{name}, {m}m"] = fmt(r["median"], r.p16, r.p84)
         rows.append({"Method": label, **cells})
-    cells = {}
-    for m in (12, 24):
-        r = lp_row("cpi", "monetary_sign_iv", m)
-        cells[f"CPI, {m}m"] = fmt(r.coef, r.coef - r.se, r.coef + r.se)
-    rows.append({"Method": "LP-IV, instrument = SVAR monetary shock (call rate)", **cells})
-    return pd.DataFrame(rows)
+    for spec, label in (("monetary_sign_iv", "LP-IV, instrument = SVAR sign monetary shock (call rate)"),
+                        ("monetary_sign_iv_ex2008q4", "LP-IV, sign monetary shock, 2008Q4 dropped"),
+                        ("monetary_chol_iv", "LP-IV, instrument = SVAR Cholesky monetary shock")):
+        cells = {}
+        for m in (12, 24):
+            r = lp_row("cpi", spec, m)
+            cells[f"CPI, {m}m"] = fmt(r.coef, r.coef - r.se, r.coef + r.se)
+        rows.append({"Method": label, **cells})
+    return pd.DataFrame(rows).fillna("")
 
 
 def variance_table() -> pd.DataFrame:

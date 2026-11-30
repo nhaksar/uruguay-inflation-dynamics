@@ -94,7 +94,7 @@ svar: output/svar/svar_meta.json
 lp: output/lp/lp_meta.json
 
 # ---------------- report ----------------
-report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) $(ME_SENSITIVITY) output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_*.py
+report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) $(ME_SENSITIVITY) output/svar/svar_meta.json output/lp/lp_meta.json config/target_ranges.yaml src/09_report.py src/lib/report_*.py
 	$(PY) src/09_report.py
 
 report: report/report.md

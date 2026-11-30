@@ -104,7 +104,7 @@ def me_sensitivity_lines(tag: str = "basal_taylor") -> list[str]:
     anomaly_everywhere = bool((me.rp_fx_12m_pct < 0).all())
     best = me.log_mdd_laplace.idxmax()
     return [
-        "Measurement errors are calibrated, not estimated (10% of each domestic observable's sample variance). "
+        "Measurement errors are calibrated, not estimated (10% of each domestic observable's sample variance).",
         "Re-finding the Taylor mode with half and double that variance, every search starting from the posterior mean "
         "(mode only, no MCMC; `output/dsge/basal_taylor/me_sensitivity.csv`):",
         "",

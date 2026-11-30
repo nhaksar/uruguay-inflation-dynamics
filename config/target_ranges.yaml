@@ -1,0 +1,40 @@
+# BCU inflation target range (annual CPI inflation, %), used to compare analysts' expectations with the target.
+# Only windows that a cited source supports are listed. Months outside them have no range on purpose: for
+# 2005 to 2011-11 and 2013-01 to 2014-06 the sources we could reach disagree on when the range changed
+# (e.g. 3-7% -> 4-6% dated December 2009 by one source and June 2011 by another), so we do not guess.
+# `checked` says how the source was read: "read" = the document itself; "search excerpt" = a quoted excerpt
+# from a web search result, not the full document.
+ranges:
+  - start: 2011-12
+    end: 2012-12
+    low: 4.0
+    high: 6.0
+    sources:
+      - url: "https://www.imf.org/external/pubs/ft/scr/2013/cr13108.pdf"
+        checked: read
+        evidence: "IMF Country Report 13/108 (2012 Article IV): inflation in October 2012 is 'pushing further above the 4-6 percent target range'; 'Uruguay's inflation target (4-6 percent)'."
+      - url: "https://www.imf.org/en/news/articles/2015/09/28/04/53/pn11154"
+        checked: search excerpt
+        evidence: "IMF Public Information Notice 11/154 (December 2011): inflation 'at 7.9 percent in October remains above the target range (4-6 percent)'."
+  - start: 2014-07
+    end: 2022-08
+    low: 3.0
+    high: 7.0
+    sources:
+      - url: "https://en.mercopress.com/2014/07/11/uruguay-central-bank-admits-inflation-remains-the-main-concern-and-pledges-monetary-contraction"
+        checked: search excerpt
+        evidence: "July 2014: the COPOM kept the target at 3% to 7%."
+      - url: "https://www.imf.org/-/media/files/publications/tar/2026/english/tarea2026037.pdf"
+        checked: search excerpt
+        evidence: "IMF technical assistance report (2026): the BCU narrowed the tolerance band from 3-7 percent to 3-6 percent as part of the measures taken since 2020."
+  - start: 2022-09
+    end: null
+    low: 3.0
+    high: 6.0
+    sources:
+      - url: "https://www.bcu.gub.uy/Politica-Economica-y-Mercados/Reportes%20de%20Poltica%20Monetaria/IPOM_2026-1.pdf"
+        checked: search excerpt
+        evidence: "BCU, IPOM 2026 Q1: target of 4.5% a year with a tolerance of +/-1.5 points (3%-6%); the 3-6% range applies from September 2022."
+      - url: "data/raw/bcu/datos_graficos_IPOM_2026_III.xlsm"
+        checked: read
+        evidence: "BCU IPOM 2026.III chart data (sheet G26): floor 3, ceiling 6, centre 4.5 in every month from 2023-09 to 2026-09."

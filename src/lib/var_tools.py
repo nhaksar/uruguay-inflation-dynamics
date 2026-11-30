@@ -19,6 +19,7 @@ class VarFit:
     n_foreign: int
     names: list[str]
     index: pd.Index
+    exog: np.ndarray | None = None  # extra deterministic columns (e.g. impulse dummies), one row per data row
 
 
 def lag_matrix(data: np.ndarray, lags: int) -> np.ndarray:
@@ -32,13 +33,16 @@ def deterministic_terms(length: int, trend: bool) -> np.ndarray:
     return np.column_stack(columns)
 
 
-def fit_block_var(frame: pd.DataFrame, lags: int, n_foreign: int, trend: bool = True) -> VarFit:
-    """OLS equation by equation; foreign equations exclude domestic lags (block exogeneity)."""
+def fit_block_var(frame: pd.DataFrame, lags: int, n_foreign: int, trend: bool = True,
+                  exog: np.ndarray | None = None) -> VarFit:
+    """OLS equation by equation; foreign equations exclude domestic lags (block exogeneity).
+
+    `exog` adds deterministic columns (one row per row of `frame`) to every equation."""
     data = frame.to_numpy(dtype=float)
     n = data.shape[1]
     y = data[lags:]
     x_lags = lag_matrix(data, lags)
-    det = deterministic_terms(len(y), trend)
+    det = estimation_deterministics(len(data), lags, trend, exog)
     coefs = np.zeros((n, n * lags))
     det_coefs = np.zeros((n, det.shape[1]))
     residuals = np.zeros_like(y)
@@ -52,7 +56,17 @@ def fit_block_var(frame: pd.DataFrame, lags: int, n_foreign: int, trend: bool = 
         residuals[:, eq] = y[:, eq] - regressors @ beta
     dof = len(y) - (n * lags + det.shape[1])
     sigma = residuals.T @ residuals / dof
-    return VarFit(coefs, det_coefs, sigma, residuals, lags, n_foreign, list(frame.columns), frame.index[lags:])
+    return VarFit(coefs, det_coefs, sigma, residuals, lags, n_foreign, list(frame.columns), frame.index[lags:], exog)
+
+
+def estimation_deterministics(n_rows: int, lags: int, trend: bool, exog: np.ndarray | None) -> np.ndarray:
+    """Constant, optional trend and optional extra columns for the rows after the first `lags`."""
+    det = deterministic_terms(n_rows - lags, trend)
+    if exog is None:
+        return det
+    if len(exog) != n_rows:
+        raise ValueError(f"exog has {len(exog)} rows but the data have {n_rows}")
+    return np.column_stack([det, exog[lags:]])
 
 
 def information_criteria(frame: pd.DataFrame, max_lags: int, n_foreign: int, trend: bool = True) -> pd.DataFrame:
@@ -131,7 +145,7 @@ def bootstrap_samples(fit: VarFit, frame: pd.DataFrame, draws: int, rng: np.rand
     """Residual bootstrap (with initial conditions held at the data) yielding re-estimated VarFits."""
     data = frame.to_numpy(dtype=float)
     n, p = data.shape[1], fit.lags
-    det = deterministic_terms(len(fit.residuals), trend)
+    det = estimation_deterministics(len(data), p, trend, fit.exog)
     for _ in range(draws):
         picks = rng.integers(0, len(fit.residuals), len(fit.residuals))
         shocks = fit.residuals[picks]
@@ -139,4 +153,4 @@ def bootstrap_samples(fit: VarFit, frame: pd.DataFrame, draws: int, rng: np.rand
         for t in range(p, len(data)):
             lagged = np.concatenate([sim[t - j - 1] for j in range(p)])
             sim[t] = fit.coefs @ lagged + fit.deterministic @ det[t - p] + shocks[t - p]
-        yield fit_block_var(pd.DataFrame(sim, index=frame.index, columns=frame.columns), p, fit.n_foreign, trend)
+        yield fit_block_var(pd.DataFrame(sim, index=frame.index, columns=frame.columns), p, fit.n_foreign, trend, fit.exog)

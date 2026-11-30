@@ -8,7 +8,7 @@ from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
 from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
 from lib.lp_tools import iv_hac
-from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
+from lib.var_tools import bootstrap_samples, companion_irf, fevd, fit_block_var, match_signs
 
 
 @pytest.mark.parametrize("label, expected", [
@@ -57,6 +57,26 @@ def test_block_var_should_exclude_domestic_lags_from_foreign_equations():
     fit = fit_block_var(frame, lags=2, n_foreign=1)
     domestic_cols = [j * 3 + k for j in range(2) for k in (1, 2)]
     assert np.all(fit.coefs[0, domestic_cols] == 0)
+
+
+def test_block_var_should_fit_an_impulse_dummy_month_exactly():
+    rng = np.random.default_rng(5)
+    frame = pd.DataFrame(rng.standard_normal((120, 2)).cumsum(axis=0), columns=["f", "d"])
+    frame.iloc[60, 1] += 25.0  # one-month outlier
+    dummy = np.zeros((120, 1))
+    dummy[60] = 1.0
+    fit = fit_block_var(frame, lags=2, n_foreign=1, exog=dummy)
+    assert fit.residuals[60 - 2] == pytest.approx(np.zeros(2), abs=1e-9)
+
+
+def test_bootstrap_should_keep_impulse_dummies_in_every_refit():
+    rng = np.random.default_rng(6)
+    frame = pd.DataFrame(rng.standard_normal((120, 2)).cumsum(axis=0), columns=["f", "d"])
+    dummy = np.zeros((120, 1))
+    dummy[60] = 1.0
+    fit = fit_block_var(frame, lags=2, n_foreign=1, exog=dummy)
+    refit = next(bootstrap_samples(fit, frame, 1, rng))
+    assert refit.residuals[60 - 2] == pytest.approx(np.zeros(2), abs=1e-9)
 
 
 def test_match_signs_should_flip_columns_to_meet_restrictions():

@@ -15,6 +15,15 @@
 @#ifndef MODE
 @#define MODE = 2
 @#endif
+@#ifndef NBLOCKS
+@#define NBLOCKS = 2
+@#endif
+@#ifndef POSTERIOR
+@#define POSTERIOR = 1
+@#endif
+@#ifndef RECOVER
+@#define RECOVER = 0
+@#endif
 @#ifndef MH_DROP
 @#define MH_DROP = 0.5
 @#endif
@@ -359,9 +368,21 @@ estimation(datafile=basal_data, mode_compute=4, mh_replic=0, plot_priors=0, nogr
 @#elseif MODE == 3
 // Extension: continue both chains with the proposal covariance of the previous draws
 // (Dynare load_mh_file + use_mh_covariance_matrix); MH_DROP discards the untuned first stage.
+// RECOVER=1 resumes an extension that was interrupted (Dynare mh_recover), redoing only unfinished chains.
 estimation(datafile=basal_data, mode_compute=0, mode_file='basal/Output/basal_mh_mode', load_mh_file,
+@#if RECOVER == 1
+           mh_recover,
+@#endif
            posterior_sampler_options=('use_mh_covariance_matrix',1),
-           mh_replic=@{MH_DRAWS}, mh_nblocks=2, mh_drop=@{MH_DROP}, mh_jscale=0.35, plot_priors=0, nograph, lik_init=1,
+           mh_replic=@{MH_DRAWS}, mh_nblocks=@{NBLOCKS}, mh_drop=@{MH_DROP}, mh_jscale=0.35, plot_priors=0, nograph, lik_init=1
+@#if POSTERIOR == 1
+           , bayesian_irf, irf=12, conditional_variance_decomposition=[2 4 8 40], moments_varendo, smoother, filtered_vars
+@#endif
+           ) pi_obs piH_obs piF_obs piCL_obs piFVA_obs dy_obs R_obs piS_obs;
+@#elseif MODE == 4
+// Posterior analysis only, over chains already on disk (e.g. chains extended in separate processes).
+estimation(datafile=basal_data, mode_compute=0, mode_file='basal/Output/basal_mh_mode', load_mh_file, mh_replic=0,
+           mh_nblocks=2, mh_drop=@{MH_DROP}, plot_priors=0, nograph, lik_init=1,
            bayesian_irf, irf=12, conditional_variance_decomposition=[2 4 8 40], moments_varendo, smoother, filtered_vars)
            pi_obs piH_obs piF_obs piCL_obs piFVA_obs dy_obs R_obs piS_obs;
 @#else

@@ -23,14 +23,21 @@ all: report
 
 download: $(RAW_MANIFEST)
 
+# The script skips files it already has and then leaves the manifest untouched, so touch it to mark the
+# check as done (only the timestamp changes; downloads stay byte-for-byte).
 $(RAW_MANIFEST): config/sources.yaml src/01_download.py
 	$(PY) src/01_download.py
+	touch $@
 
 refresh:
 	$(PY) src/01_download.py --refresh
 
 # ---------------- data ----------------
-$(PANELS): $(RAW_MANIFEST) src/02_build_data.py src/lib/*.py config/cpi_rules.yaml config/cpi_overrides.yaml config/series_catalog.yaml config/regimes.yaml
+# Only the modules the data build imports, so that editing report or model code does not rebuild the data
+# (and with it every DSGE estimation downstream).
+DATA_LIBS := src/lib/common.py src/lib/cpi_*.py src/lib/derived.py src/lib/parsers_*.py
+
+$(PANELS): $(RAW_MANIFEST) src/02_build_data.py $(DATA_LIBS) config/cpi_rules.yaml config/cpi_overrides.yaml config/series_catalog.yaml config/regimes.yaml
 	$(PY) src/02_build_data.py
 
 data/README.md: $(PANELS) src/03_data_report.py config/data_flags.yaml
@@ -42,9 +49,11 @@ data: data/README.md
 $(DSGE_INPUTS): $(PANELS) src/04_dsge_data.py
 	$(PY) src/04_dsge_data.py
 
-# Stage 1: mode + 2 x 100,000 MH draws for every variant; stage 2: extend the Basal chains by 150,000 draws
-# with the first-stage draw covariance as proposal (only the extension is kept). See notes/dsge_deviations.md.
-$(DSGE_STAMP): $(DSGE_INPUTS) dynare/basal/basal.mod dynare/gm/gm.mod dynare/run_model.m dynare/run_all.sh dynare/run_extend.sh
+# Stage 1: mode + 2 x 100,000 MH draws for every variant. Stages 2 and 3: extend each Basal chain by
+# 150,000 draws twice, each time with the previous stage's draw covariance as the proposal; stages 2 and 3
+# are kept. Roughly 10 hours on a 4-performance-core laptop. See notes/dsge_deviations.md item 28.
+$(DSGE_STAMP): $(DSGE_INPUTS) dynare/basal/basal.mod dynare/gm/gm.mod dynare/run_model.m dynare/run_all.sh \
+               dynare/run_extend.sh dynare/split_chain.m dynare/merge_chains.m
 	dynare/run_all.sh
 	dynare/run_extend.sh
 	touch $@
@@ -68,7 +77,7 @@ svar: output/svar/svar_meta.json
 lp: output/lp/lp_meta.json
 
 # ---------------- report ----------------
-report/report.md: data/README.md output/dsge/dsge_summary.json output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_tables.py
+report/report.md: data/README.md output/dsge/dsge_summary.json output/svar/svar_meta.json output/lp/lp_meta.json src/09_report.py src/lib/report_*.py
 	$(PY) src/09_report.py
 
 report: report/report.md

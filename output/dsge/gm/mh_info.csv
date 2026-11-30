@@ -1,0 +1,2 @@
+blocks,draws_per_chain,stage_draws,mh_drop,jscale,acceptance_chain1,acceptance_chain2,log_mdd_laplace,log_mdd_mhm
+2,100000,100000,0.5000,0.4000,0.4358,0.4384,1622.411709,1623.011413

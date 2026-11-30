@@ -1,0 +1,29 @@
+variable,shock,horizon_q,mean,hpd_low,hpd_high,group,label
+pi_obs,e_a,2,0.007430249264,1.632502416e-05,0.01718121941,Supply,Trend TFP
+pi_obs,e_a,4,0.008576320942,0.0001304752984,0.02005083045,Supply,Trend TFP
+pi_obs,e_a,8,0.008575438583,1.730818782e-05,0.02049935323,Supply,Trend TFP
+pi_obs,e_a,40,0.008571679772,1.652271801e-05,0.02040950441,Supply,Trend TFP
+pi_obs,e_d,2,0.006467691367,0.001384586816,0.01153680903,Domestic demand,Demand (IS)
+pi_obs,e_d,4,0.008485913849,0.001801885566,0.01570929338,Domestic demand,Demand (IS)
+pi_obs,e_d,8,0.01107522585,0.002069711419,0.02040189871,Domestic demand,Demand (IS)
+pi_obs,e_d,40,0.0159737262,0.003824066705,0.0292188298,Domestic demand,Demand (IS)
+pi_obs,e_cp,2,0.5863464597,0.4952994339,0.6724159276,Mark-ups (cost-push),Cost-push (domestic)
+pi_obs,e_cp,4,0.5700221853,0.4765489798,0.660553557,Mark-ups (cost-push),Cost-push (domestic)
+pi_obs,e_cp,8,0.5493830844,0.4538947038,0.6457944488,Mark-ups (cost-push),Cost-push (domestic)
+pi_obs,e_cp,40,0.5081385685,0.4075355587,0.599291259,Mark-ups (cost-push),Cost-push (domestic)
+pi_obs,e_R,2,0.0915761736,0.04245929643,0.1333470039,Monetary policy,Monetary policy
+pi_obs,e_R,4,0.1051855306,0.04742656307,0.1525307513,Monetary policy,Monetary policy
+pi_obs,e_R,8,0.1246073746,0.05915288089,0.1808633906,Monetary policy,Monetary policy
+pi_obs,e_R,40,0.1659613604,0.09017221275,0.2325997345,Monetary policy,Monetary policy
+pi_obs,e_zeta,2,0.2665070874,0.1901390643,0.3342510426,Financial (risk premium),Risk premium
+pi_obs,e_zeta,4,0.2604906036,0.1915112633,0.3358695096,Financial (risk premium),Risk premium
+pi_obs,e_zeta,8,0.2522116181,0.1823391476,0.3238845336,Financial (risk premium),Risk premium
+pi_obs,e_zeta,40,0.2317024408,0.1739411922,0.3044091838,Financial (risk premium),Risk premium
+pi_obs,e_ys,2,0.01440775092,0.009527098697,0.01879982653,International,Foreign demand
+pi_obs,e_ys,4,0.01393605583,0.009274750128,0.01815009763,International,Foreign demand
+pi_obs,e_ys,8,0.01344845766,0.009228097374,0.01783964822,International,Foreign demand
+pi_obs,e_ys,40,0.01365344927,0.008958917275,0.01788877877,International,Foreign demand
+pi_obs,e_pis,2,0.0272645878,0.00731614219,0.04529905094,International,Foreign inflation
+pi_obs,e_pis,4,0.03330338988,0.01055697776,0.05715654729,International,Foreign inflation
+pi_obs,e_pis,8,0.04069880089,0.01208786273,0.06801716562,International,Foreign inflation
+pi_obs,e_pis,40,0.05599877502,0.02097880989,0.08950372501,International,Foreign inflation

@@ -1,0 +1,85 @@
+variable,shock,horizon_q,mean,hpd_low,hpd_high,group,label
+pi_obs,e_v,2,0.01396826617,0.001747435996,0.02655291856,Domestic demand,Preferences
+pi_obs,e_v,4,0.02702354921,0.003925682178,0.05171814896,Domestic demand,Preferences
+pi_obs,e_v,8,0.03918656055,0.00498286213,0.07630934383,Domestic demand,Preferences
+pi_obs,e_v,40,0.04352615225,0.00510840089,0.08949373112,Domestic demand,Preferences
+pi_obs,e_u,2,0.0008642758159,2.188280439e-05,0.001704983331,Domestic demand,Investment
+pi_obs,e_u,4,0.001489399071,3.494184311e-05,0.002958714912,Domestic demand,Investment
+pi_obs,e_u,8,0.001792181292,2.982124615e-05,0.003709804592,Domestic demand,Investment
+pi_obs,e_u,40,0.002186499525,0.0001316162596,0.004320674969,Domestic demand,Investment
+pi_obs,e_z,2,0.008352773258,0.001050882479,0.01611910776,Supply,Transitory TFP
+pi_obs,e_z,4,0.007308275107,0.0002172687509,0.0141031594,Supply,Transitory TFP
+pi_obs,e_z,8,0.006368469217,0.001203726662,0.0128321092,Supply,Transitory TFP
+pi_obs,e_z,40,0.006947205564,0.0007532039413,0.01304932747,Supply,Transitory TFP
+pi_obs,e_a,2,0.036314984,0.01520463035,0.06015531401,Supply,Trend TFP
+pi_obs,e_a,4,0.0617936849,0.02948449762,0.09738360463,Supply,Trend TFP
+pi_obs,e_a,8,0.07979514955,0.03764499457,0.1211440192,Supply,Trend TFP
+pi_obs,e_a,40,0.09135894709,0.04699506082,0.1387027569,Supply,Trend TFP
+pi_obs,e_zeta,2,0.01505535698,0.0003451646459,0.02926226976,Financial (risk premium),Risk premium
+pi_obs,e_zeta,4,0.04064889361,0.005690933526,0.07114891104,Financial (risk premium),Risk premium
+pi_obs,e_zeta,8,0.06985214192,0.02445002031,0.1120957173,Financial (risk premium),Risk premium
+pi_obs,e_zeta,40,0.08632916981,0.04028783434,0.1316687037,Financial (risk premium),Risk premium
+pi_obs,e_R,2,0.07496129728,0.03073291123,0.1131517975,Monetary policy,Monetary policy
+pi_obs,e_R,4,0.1145392494,0.0558355764,0.1770088182,Monetary policy,Monetary policy
+pi_obs,e_R,8,0.1308727288,0.06304840996,0.2022208823,Monetary policy,Monetary policy
+pi_obs,e_R,40,0.1303041411,0.05852489395,0.1990971336,Monetary policy,Monetary policy
+pi_obs,e_nu,2,8.735430565e-28,1.446087463e-33,5.167212684e-29,Monetary policy,Money demand
+pi_obs,e_nu,4,6.352365158e-28,1.711490368e-32,3.8431962870000003e-29,Monetary policy,Money demand
+pi_obs,e_nu,8,5.013109035e-28,1.61064457e-32,3.0589934750000003e-29,Monetary policy,Money demand
+pi_obs,e_nu,40,4.569908678000001e-28,1.755870065e-32,3.312016919e-29,Monetary policy,Money demand
+pi_obs,e_ls,2,0.001526551166,0.0001742245497,0.002835358807,Supply,Labour supply
+pi_obs,e_ls,4,0.001994334433,0.0001997367751,0.003782038248,Supply,Labour supply
+pi_obs,e_ls,8,0.001723159606,0.0001842007532,0.003291353456,Supply,Labour supply
+pi_obs,e_ls,40,0.00190607252,0.0002058794157,0.003540392826,Supply,Labour supply
+pi_obs,e_muH,2,0.0390375303,0.02060755592,0.0564672628,Mark-ups (cost-push),Cost-push: home goods
+pi_obs,e_muH,4,0.02895837806,0.0136699925,0.04180746965,Mark-ups (cost-push),Cost-push: home goods
+pi_obs,e_muH,8,0.02322269187,0.01114516628,0.03390247211,Mark-ups (cost-push),Cost-push: home goods
+pi_obs,e_muH,40,0.02138740939,0.01073800169,0.03188349637,Mark-ups (cost-push),Cost-push: home goods
+pi_obs,e_muF,2,0.2760306643,0.1924189728,0.3447264935,Mark-ups (cost-push),Cost-push: imports
+pi_obs,e_muF,4,0.2034322517,0.1324151767,0.2663773087,Mark-ups (cost-push),Cost-push: imports
+pi_obs,e_muF,8,0.1654821042,0.1038957882,0.2168626969,Mark-ups (cost-push),Cost-push: imports
+pi_obs,e_muF,40,0.151748334,0.1001690306,0.203437384,Mark-ups (cost-push),Cost-push: imports
+pi_obs,e_muCL,2,0.08362360338,0.05558874915,0.1100811716,Mark-ups (cost-push),Cost-push: meat & dairy
+pi_obs,e_muCL,4,0.06161711435,0.03841177057,0.08299814356,Mark-ups (cost-push),Cost-push: meat & dairy
+pi_obs,e_muCL,8,0.04943447671,0.02936070703,0.06632628073,Mark-ups (cost-push),Cost-push: meat & dairy
+pi_obs,e_muCL,40,0.04479753307,0.02682909234,0.06025147261,Mark-ups (cost-push),Cost-push: meat & dairy
+pi_obs,e_pFVA,2,0.2917853308,0.2456083452,0.3424286596,FVA prices,FVA relative price
+pi_obs,e_pFVA,4,0.2125023251,0.1612298777,0.2570008034,FVA prices,FVA relative price
+pi_obs,e_pFVA,8,0.1657966178,0.1253292185,0.2070732055,FVA prices,FVA relative price
+pi_obs,e_pFVA,40,0.1494504058,0.1137540707,0.1852421457,FVA prices,FVA relative price
+pi_obs,e_g,2,0.0001598019538,4.554330758e-05,0.0002861979838,Domestic demand,Government spending
+pi_obs,e_g,4,0.000288044771,7.516958841e-05,0.0004822883464,Domestic demand,Government spending
+pi_obs,e_g,8,0.0003683547009,0.0001079293404,0.0005944959462,Domestic demand,Government spending
+pi_obs,e_g,40,0.0003640178189,0.0001100089295,0.0005708782548,Domestic demand,Government spending
+pi_obs,e_Rs,2,0.0007402771999,7.068297605e-05,0.001378454941,International,Foreign interest rate
+pi_obs,e_Rs,4,0.001148575438,9.280620616e-05,0.002197791096,International,Foreign interest rate
+pi_obs,e_Rs,8,0.001322200347,9.386247154e-05,0.00259456033,International,Foreign interest rate
+pi_obs,e_Rs,40,0.001329771345,0.0001007279793,0.00260631082,International,Foreign interest rate
+pi_obs,e_pis,2,0.1239061984,0.0780596442,0.1664157408,International,Foreign inflation
+pi_obs,e_pis,4,0.1974730205,0.1437942178,0.2554423954,International,Foreign inflation
+pi_obs,e_pis,8,0.230556483,0.1683731504,0.2812811189,International,Foreign inflation
+pi_obs,e_pis,40,0.2356346761,0.1809355293,0.2916177993,International,Foreign inflation
+pi_obs,e_ys,2,4.01269999e-06,1.1696594e-09,1.047976185e-05,International,Foreign demand
+pi_obs,e_ys,4,6.490344723e-06,1.18386484e-08,1.623729097e-05,International,Foreign demand
+pi_obs,e_ys,8,8.086068244e-06,1.054747725e-07,1.946403463e-05,International,Foreign demand
+pi_obs,e_ys,40,2.340485155e-05,4.706896685e-06,3.989197451e-05,International,Foreign demand
+pi_obs,e_pFs,2,0.02397066367,0.00473969593,0.04124131807,International,Import prices (p^F*)
+pi_obs,e_pFs,4,0.02848190479,0.00748376129,0.04755884842,International,Import prices (p^F*)
+pi_obs,e_pFs,8,0.02438258118,0.00756703984,0.04030783761,International,Import prices (p^F*)
+pi_obs,e_pFs,40,0.02284957622,0.006684417534,0.03820705285,International,Import prices (p^F*)
+pi_obs,e_pCLs,2,0.009638758569,0.001044236324,0.01684565345,International,Meat & dairy prices (CL)
+pi_obs,e_pCLs,4,0.01121579041,0.001881484708,0.01954015119,International,Meat & dairy prices (CL)
+pi_obs,e_pCLs,8,0.009746606301,0.001563408913,0.01655295923,International,Meat & dairy prices (CL)
+pi_obs,e_pCLs,40,0.009744254166,0.001842607516,0.01616365333,International,Meat & dairy prices (CL)
+pi_obs,e_pCos,2,4.947430759e-06,2.373312461e-06,7.510583127e-06,International,Commodity prices (Co)
+pi_obs,e_pCos,4,8.5810105e-06,4.405272516e-06,1.266242596e-05,International,Commodity prices (Co)
+pi_obs,e_pCos,8,1.177280736e-05,6.278798632e-06,1.694699344e-05,International,Commodity prices (Co)
+pi_obs,e_pCos,40,1.488565131e-05,8.59817679e-06,2.073882271e-05,International,Commodity prices (Co)
+pi_obs,e_yCo,2,2.682365298e-06,4.101846714e-08,6.234024722e-06,Supply,Commodity output
+pi_obs,e_yCo,4,4.360499811e-06,2.983203465e-07,9.276582128e-06,Supply,Commodity output
+pi_obs,e_yCo,8,1.280595607e-05,4.948405252e-07,2.963534531e-05,Supply,Commodity output
+pi_obs,e_yCo,40,2.432847903e-05,1.066887353e-06,5.764663062e-05,Supply,Commodity output
+pi_obs,e_yCL,2,5.20242814e-05,6.929200712e-06,9.333579692e-05,Supply,Meat & dairy output
+pi_obs,e_yCL,4,6.57773615e-05,5.718536896e-06,0.0001220586849,Supply,Meat & dairy output
+pi_obs,e_yCL,8,6.482819365e-05,8.998728542e-06,0.0001215342139,Supply,Meat & dairy output
+pi_obs,e_yCL,40,7.321524302e-05,1.677728229e-05,0.0001347461649,Supply,Meat & dairy output

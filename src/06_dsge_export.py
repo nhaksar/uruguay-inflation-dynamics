@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.common import OUTPUT  # noqa: E402
 from lib.dsge_post import (PSRF_THRESHOLD, SHOCK_GROUPS, SHOCK_LABELS, drop_burn_in, group_of,  # noqa: E402
-                           interval_psrf, min_ess, mpsrf, prior_pdf, psrf)
+                           interval_psrf, min_ess, mpsrf, prior_pdf, psrf, stage_shift)
 from lib.plotting import BAND_FILL, SERIES, TEXT_2, apply_style, plt, save  # noqa: E402
 
 DSGE = OUTPUT / "dsge"
@@ -59,6 +59,9 @@ def convergence(tag: str) -> dict:
         last_only = [drop_burn_in(c, 1 - stage_draws[-1] / sum(stage_draws)) for c in full]
         result["last_stage"] = {"max_psrf": float(psrf(last_only).max()), "mpsrf": mpsrf(last_only),
                                 "min_ess": float(min_ess(last_only))}
+        # Drift that both chains share is invisible to PSRF, so compare each chain's last two stages.
+        shifts = pd.Series(stage_shift(full, stage_draws), index=params)
+        result["max_stage_shift_sd"], result["max_stage_shift_parameter"] = float(shifts.max()), shifts.idxmax()
     return result, chains, params
 
 

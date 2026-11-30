@@ -69,6 +69,8 @@ def convergence_table(summary: dict) -> pd.DataFrame:
                      f"Pass (< {c['threshold']})": "yes" if c["passed"] else "**no**",
                      "Stage 3 only: max PSRF / MPSRF / min ESS":
                          f"{last['max_psrf']:.3f} / {last['mpsrf']:.3f} / {last['min_ess']:.0f}" if last else "n/a",
+                     "Max stage 2→3 shift, s.d. (parameter)":
+                         f"{c['max_stage_shift_sd']:.2f} ({c['max_stage_shift_parameter']})" if last else "n/a",
                      "log MDD (Laplace / MHM)": f"{mh['log_mdd_laplace']:.1f} / {mh['log_mdd_mhm']:.1f}"})
     return pd.DataFrame(rows)
 
@@ -87,6 +89,18 @@ def stage3_sentence(summary: dict) -> str:
     joiner = "but" if mpsrf_fail else "and"
     return (f"On stage 3 alone {univariate}, {joiner} {multivariate} (last diagnostics column); "
             f"the smallest effective sample sizes are {min(ess):.0f} to {max(ess):.0f}.")
+
+
+def shift_sentence(summary: dict) -> str:
+    """Name the variant with the least settled chains, from the diagnostics."""
+    basal = {s["label"]: s["convergence"] for tag, s in summary.items() if tag.startswith("basal")}
+    worst = max(basal, key=lambda k: basal[k]["max_stage_shift_sd"])
+    lowest_ess = min(basal, key=lambda k: basal[k]["min_ess"])
+    c = basal[worst]
+    return (f"The least settled variant on these measures is {worst} (stage shift {c['max_stage_shift_sd']:.2f} s.d. in "
+            f"`{c['max_stage_shift_parameter']}`); the lowest ESS is {basal[lowest_ess]['min_ess']:.0f} ({lowest_ess}). "
+            f"At that ESS the Monte Carlo standard error of a posterior mean is about "
+            f"{basal[lowest_ess]['min_ess'] ** -0.5:.2f} posterior standard deviations for the slowest-mixing parameter.")
 
 
 def paper_comparison() -> pd.DataFrame:
@@ -210,6 +224,8 @@ def build() -> str:
         "",
         "PSRF is the Gelman-Rubin potential scale reduction factor per parameter; MPSRF is the Brooks-Gelman multivariate version. Both should be below 1.1.",
         "ESS is the effective sample size of the least well-mixed parameter, summed over both chains, in units of the stored draws (every 10th).",
+        "The stage shift is the largest change in a chain's mean between stages 2 and 3, in posterior standard deviations; it catches drift that both chains share, which PSRF cannot see.",
+        shift_sentence(s),
         "The log marginal data density (MDD) compares the Taylor and McCallum variants on identical data (the splice variant uses a different rate series, so its MDD is not comparable).",
         "",
         "Estimates next to the paper's posterior modes (Taylor rule):",

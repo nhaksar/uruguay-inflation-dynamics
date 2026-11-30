@@ -6,7 +6,7 @@ import pytest
 
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
-from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf
+from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
 from lib.lp_tools import iv_hac
 from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
 
@@ -86,6 +86,18 @@ def test_effective_sample_size_should_match_ar1_theory():
         x[t] = rho * x[t - 1] + shocks[t]
     expected = n * (1 - rho) / (1 + rho)
     assert effective_sample_size(x) == pytest.approx(expected, rel=0.1)
+
+
+def test_stage_shift_should_detect_drift_shared_by_both_chains():
+    rng = np.random.default_rng(4)
+    stages = [100, 150, 150]
+    chains = []
+    for _ in range(2):
+        chain = rng.standard_normal((400, 2))
+        chain[250:, 0] += 1.0  # parameter 0 moves by one s.d. in the last stage, in both chains
+        chains.append(chain)
+    shifts = stage_shift(chains, stages)
+    assert shifts[0] > 0.7 and shifts[1] < 0.4
 
 
 def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():

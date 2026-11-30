@@ -77,6 +77,23 @@ def min_ess(chains: list[np.ndarray]) -> float:
     return min(sum(effective_sample_size(c[:, j]) for c in chains) for j in range(chains[0].shape[1]))
 
 
+def stage_shift(chains: list[np.ndarray], stage_draws: list[int]) -> np.ndarray:
+    """Per parameter, the largest change across chains in the mean from the second-to-last to the last
+    sampling stage, in units of the pooled s.d. of those two stages. Chains hold every stage, evenly thinned."""
+    if len(stage_draws) < 2:
+        raise ValueError("stage_shift needs at least two sampling stages")
+    total = sum(stage_draws)
+    shifts = []
+    for chain in chains:
+        rows = len(chain)
+        start = int(round(rows * (total - stage_draws[-1] - stage_draws[-2]) / total))
+        split = int(round(rows * (total - stage_draws[-1]) / total))
+        previous, last = chain[start:split], chain[split:]
+        pooled_sd = chain[start:].std(axis=0, ddof=1)
+        shifts.append(np.abs(last.mean(axis=0) - previous.mean(axis=0)) / pooled_sd)
+    return np.max(shifts, axis=0)
+
+
 def psrf(chains: list[np.ndarray]) -> np.ndarray:
     """Gelman-Rubin potential scale reduction factor per column (chains: list of n x k arrays)."""
     m, n = len(chains), min(len(c) for c in chains)

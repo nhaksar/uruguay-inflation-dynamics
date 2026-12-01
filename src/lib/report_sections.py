@@ -4,21 +4,28 @@ Every comparative word (larger, overlap, above) is decided from the numbers pass
 from __future__ import annotations
 
 from .report_passthrough import WEAK_F, svar_lp_paragraph
-from .report_robustness import PAPER_PSI1, counterfactual_paragraph
+from .report_robustness import counterfactual_paragraph
+
+STABLE_SHARE = 0.9
 
 
 def basal_pt_bullet(f: dict) -> str:
     pt = f["dsge_ptdf"]
-    if (pt.loc[[6, 12, 24], "depreciated_share"] >= 0.5).all():
+    if (pt.loc[[6, 12, 24], "depreciated_share"] >= STABLE_SHARE).all():
         return (f"- The Basal et al. DSGE gives {pt.at[6, 'median']:.2f}, {pt.at[12, 'median']:.2f} and "
                 f"{pt.at[24, 'median']:.2f}.")
-    return (f"- The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by "
-            f"{100 * pt.at[3, 'fx_median']:.1f}% on impact, but the peso is stronger than before the shock within a year "
-            f"(in {100 * (1 - pt.at[12, 'depreciated_share']):.0f}% of draws at 12 months) and the CPI falls throughout "
+    # a ratio is only meaningful while the peso is still weaker than before the shock in nearly every draw
+    lasting = [m for m in (3, 6, 12, 24) if pt.at[m, "depreciated_share"] >= STABLE_SHARE]
+    cpi_verb = "rises" if pt.at[12, "cpi_median"] > 0 else "falls"
+    short = (f"{pt.at[lasting[-1], 'median']:.2f} at {lasting[-1]} months (68% band {pt.at[lasting[-1], 'p16']:.2f} to "
+             f"{pt.at[lasting[-1], 'p84']:.2f})" if lasting else "no ratio at any horizon")
+    return (f"- The Basal et al. DSGE gives {short}, but nothing comparable later: its risk-premium shock depreciates "
+            f"the peso by {100 * pt.at[3, 'fx_median']:.1f}% on impact and the depreciation then unwinds (the peso is "
+            f"still weaker than before the shock in {100 * pt.at[12, 'depreciated_share']:.0f}% of draws at 12 months and "
+            f"{100 * pt.at[24, 'depreciated_share']:.0f}% at 24), while the CPI {cpi_verb} "
             f"({100 * pt.at[12, 'cpi_median']:+.2f}% at 12 months)."
-            + (" Section 4 traces this to the prior on the premium's debt elasticity ψ1 (mean 0.5, against 0.005 in the "
-               "paper): with ψ1 at the paper's estimate the depreciation lasts about a year and the CPI rises."
-               if f["premium_cf"]["basal_taylor"]["lasting"][PAPER_PSI1] else " Section 4 discusses why."))
+            " Section 4 explains how the prior on the premium's debt elasticity ψ1 shaped this and why the McCallum "
+            "variant differs.")
 
 
 def monetary_bullet(m: dict) -> str:
@@ -111,14 +118,16 @@ def weak_iv_bullet(first_stage: dict[int, float]) -> str:
 def limitations_section(f: dict) -> list[str]:
     basal = [s["convergence"] for tag, s in f["dsge_summary"].items() if tag.startswith("basal")]
     lowest_ess = min(c["min_ess"] for c in basal)
+    failed = [s["label"] for tag, s in f["dsge_summary"].items() if tag.startswith("basal") and not s["convergence"]["passed"]]
+    failed_note = f"the multivariate test fails on the kept draws for {'; '.join(failed)}; " if failed else ""
     return [
         "## 6. Limitations",
         "",
         "- One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.",
         "- Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.",
         "- No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.",
-        "- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections. Section 4 traces this to the ψ1 prior; re-estimating with the paper's prior is the fix and has not been run.",
-        "- The Basal et al. chains mix slowly (section 2.1): " f"the burn-in was widened after the planned one failed the multivariate test, and the smallest effective sample size is {lowest_ess:.0f} stored draws.",
+        "- Even with the paper's ψ1 prior, the Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI still falls, for a reason we have not established (section 4).",
+        f"- The Basal et al. chains mix slowly (section 2.1): {failed_note}the smallest effective sample size is {lowest_ess:.0f} stored draws.",
         "- Seasonal adjustment uses STL rather than X-13.",
         f"- Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation {f['gfcf_corr']:.2f}), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.",
         "- Sign-restricted SVAR bands mix sampling and rotation uncertainty, and the median response across draws is not the response of any single model.",

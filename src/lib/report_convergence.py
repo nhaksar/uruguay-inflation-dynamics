@@ -25,6 +25,22 @@ def convergence_table(summary: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def kept_draws_sentence(summary: dict) -> str:
+    """Say which Basal variants fail on the kept draws, and how far their last-stage acceptance fell."""
+    basal = {s["label"]: s for tag, s in summary.items() if tag.startswith("basal")}
+    failed = {k: s for k, s in basal.items() if not s["convergence"]["passed"]}
+    if not failed:
+        return "On the kept draws every Basal et al. variant passes both the univariate and the multivariate test."
+    acceptance = [a for s in failed.values() for a in (s["mh"]["acceptance_chain1"], s["mh"]["acceptance_chain2"])]
+    details = "; ".join(f"{k}: MPSRF {s['convergence']['mpsrf']:.3f}, min ESS {s['convergence']['min_ess']:.0f}"
+                        for k, s in failed.items())
+    return (f"**On the kept draws the multivariate test fails for {len(failed)} of {len(basal)} Basal et al. variants** "
+            f"({details}).\n"
+            f"Their last-stage acceptance rates ({min(acceptance):.2f} to {max(acceptance):.2f}) are below the 0.25 the "
+            "stage-3 scales were tuned for on the first estimation's posterior, so those chains mix more slowly than planned; "
+            "a longer stage 3 with retuned scales is the remedy and has not been run.")
+
+
 def stage3_sentence(summary: dict) -> str:
     """Describe the stage-3-only diagnostics of the Basal variants from the numbers, not from memory."""
     basal = {s["label"]: s["convergence"] for tag, s in summary.items() if tag.startswith("basal")}

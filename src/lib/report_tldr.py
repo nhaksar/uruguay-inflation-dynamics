@@ -41,15 +41,20 @@ def gm_bullet(f: dict) -> str:
             f"(section 4).")
 
 
-def convergence_bullet(conv_ok: bool, failed: list[str]) -> str:
+def convergence_bullet(conv_ok: bool, failed: list[str], univariate_ok: bool = True) -> str:
     if conv_ok:
-        return ("- All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each), with a burn-in for the Basal et al. "
-                "variants widened after the planned one failed the multivariate test (section 2.1).")
-    return (f"- **Brooks-Gelman diagnostics fail for: {', '.join(failed)}.** Results from those variants are reported but "
-            "should not be relied on.")
+        return ("- All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each; section 2.1 describes how the "
+                "burn-in was chosen).")
+    return (f"- **The multivariate Brooks-Gelman test fails for: {', '.join(failed)}** (section 2.1). "
+            + ("Every parameter passes the univariate test, but the chains mix slowly, so treat those variants' bands as "
+               "provisional." if univariate_ok else "Results from those variants should not be relied on."))
 
 
 def tldr_lines(f: dict, conv_ok: bool, failed: list[str]) -> list[str]:
     return (["## TL;DR", ""] + pass_through_bullet(f)
             + [basal_pt_bullet(f), monetary_bullet(f["monetary"]), expectations_bullet(f), gm_bullet(f),
-               convergence_bullet(conv_ok, failed), ""])
+               convergence_bullet(conv_ok, failed, univariate_ok(f["dsge_summary"])), ""])
+
+
+def univariate_ok(summary: dict) -> bool:
+    return all(s["convergence"]["max_psrf"] < s["convergence"]["threshold"] for s in summary.values())

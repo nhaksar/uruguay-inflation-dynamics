@@ -15,7 +15,8 @@ from lib.common import CONFIG, OUTPUT, PROCESSED, ROOT  # noqa: E402
 from lib.report_tables import (DSGE, LP, SVAR, dsge_param_table, dsge_pass_through, fmt, load_json,  # noqa: E402
                                lp_row, monetary_table, pass_through_footnote, pass_through_table, variance_table)
 from lib.report_facts import monetary_facts, share_facts, shock_path  # noqa: E402
-from lib.report_convergence import convergence_table, mdd_sentence, shift_sentence, stage3_sentence  # noqa: E402
+from lib.report_convergence import (  # noqa: E402
+    convergence_table, kept_draws_sentence, mdd_sentence, shift_sentence, stage3_sentence)
 from lib.report_expectations import expectations_section, forecast_bias, target_comparison  # noqa: E402
 from lib.report_facts import svar_irf  # noqa: E402
 from lib.report_robustness import counterfactual_facts, me_sensitivity_lines  # noqa: E402
@@ -199,10 +200,10 @@ def build() -> str:
         "Estimation: posterior mode by csminwel, then random-walk Metropolis-Hastings with 2 chains.",
         f"Galí-Monacelli runs one stage of {gm_draws:,} draws per chain and drops the first half.",
         f"The Basal et al. variants run three stages per chain ({basal_stages}); each later stage restarts from the last draw with the previous stage's draw covariance as the proposal, and the stage-1 draws are burn-in.",
-        "The plan was to keep only stage 3.",
+        "In the first estimation (ψ1 prior mean 0.5; section 4) the plan was to keep only stage 3, and the burn-in was widened to keep stages 2 and 3 after the stage-3 draws failed the multivariate test.",
+        "For the re-estimation with the paper's ψ1 prior, the burn-in (keep stages 2 and 3) and the stage-3 proposal scales were fixed before the chains ran, and were not changed after seeing the results.",
+        kept_draws_sentence(s),
         stage3_sentence(s),
-        "We therefore widened the burn-in to keep stages 2 and 3 **after seeing that result**; both sets of diagnostics are shown.",
-        "The chains' mean log posteriors agree and the MPSRF rises when the sample is halved, which points to Monte Carlo noise from slow mixing rather than chains in different regions, but the decision was made after the fact.",
         "",
         md(convergence_table(s)),
         "",

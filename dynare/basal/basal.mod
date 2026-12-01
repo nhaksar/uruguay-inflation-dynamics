@@ -306,7 +306,7 @@ end;
 estimated_params;
   // Annex D.1 deep parameters
   vs, beta_pdf, 0.7, 0.1;
-  psi1, inv_gamma_pdf, 0.5, inf;
+  psi1, inv_gamma_pdf, 0.005, inf;
   etaCX, normal_pdf, 0.55, 0.1;
   etaCD, normal_pdf, 1.2, 0.3;
   etaCL, normal_pdf, 2, 0.05;

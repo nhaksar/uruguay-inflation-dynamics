@@ -73,12 +73,13 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
 
 ## Priors
 
-30. **ψ1 (debt elasticity of the premium) has an inverse-gamma prior with mean 0.5, not the paper's 0.005 (Annex D).**
-    This departure was not logged when the model was written, and we have found no reason for it.
-    The posterior mean is 0.31 (Taylor), against the paper's mode of 0.01.
-    Together with item 27 it makes the premium fall as soon as the peso depreciates, so the estimated risk-premium shock produces no lasting depreciation and the CPI falls (report section 4).
-    `dynare/premium_counterfactuals.m` re-solves each variant at its posterior mean with ψ1 = 0.01 and restores a depreciation that lasts about a year; α_πS = 0 or θF = 0.73 does not (`output/dsge/<variant>/premium_counterfactuals.csv`).
-    Re-estimating with the paper's prior is the fix; it has not been run.
+30. **ψ1 (debt elasticity of the premium): the prior is now the paper's inverse gamma with mean 0.005 (Annex D).**
+    The first estimation used mean 0.5, a departure that was never logged and for which we found no reason.
+    Its posterior means were 0.32 (Taylor), 0.19 (McCallum) and 0.23 (spliced rate); together with item 27 they made the premium fall as soon as the peso depreciated, so the risk-premium shock depreciated the peso for one quarter and the CPI fell.
+    `dynare/premium_counterfactuals.m` re-solved each variant at that posterior mean with ψ1 = 0.01 and restored a depreciation lasting about a year; α_πS = 0 or θF = 0.73 did not.
+    All three Basal variants were then re-estimated with the paper's prior (burn-in and stage-3 proposal scales fixed beforehand).
+    Posterior means are now 0.030 (Taylor), 0.015 (McCallum) and 0.017 (spliced rate), against the paper's mode of 0.01.
+    In the Taylor and spliced-rate variants the CPI now rises after a risk-premium shock, but most of the depreciation still unwinds within a year; in the McCallum variant the peso is stronger than before the shock from the third quarter and the CPI falls, and ψ1 = 0.01 does not change that (report section 4; `output/dsge/<variant>/premium_counterfactuals.csv`).
 
 ## Galí–Monacelli benchmark (`dynare/gm/gm.mod`)
 

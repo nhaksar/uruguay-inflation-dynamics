@@ -10,20 +10,20 @@
         150000
       ],
       "mh_drop": 0.25,
-      "max_psrf": 1.0117554634249724,
+      "max_psrf": 1.0310629446521056,
       "worst_parameter": "stderr e_muF",
-      "mpsrf": 1.0623386591056125,
-      "min_ess": 322.21160990340263,
+      "mpsrf": 1.1261569413884505,
+      "min_ess": 35.52900089378911,
       "threshold": 1.1,
       "n_params_above_threshold": 0,
-      "passed": true,
+      "passed": false,
       "last_stage": {
-        "max_psrf": 1.0186946551258214,
-        "mpsrf": 1.1210226604364624,
-        "min_ess": 182.2368264079579
+        "max_psrf": 1.0476670905795407,
+        "mpsrf": 1.2518675765148517,
+        "min_ess": 90.18048323008091
       },
-      "max_stage_shift_sd": 0.241881147295446,
-      "max_stage_shift_parameter": "stderr e_ls"
+      "max_stage_shift_sd": 0.33112048167865743,
+      "max_stage_shift_parameter": "rho_a"
     },
     "mh": {
       "blocks": 2,
@@ -31,10 +31,10 @@
       "stage_draws": "100000;150000;150000",
       "mh_drop": 0.25,
       "jscale": 0.3763,
-      "acceptance_chain1": 0.2167,
-      "acceptance_chain2": 0.2524,
-      "log_mdd_laplace": 4259.228782,
-      "log_mdd_mhm": 4259.593549
+      "acceptance_chain1": 0.1603,
+      "acceptance_chain2": 0.1283,
+      "log_mdd_laplace": 4256.113052,
+      "log_mdd_mhm": 4257.482424
     }
   },
   "basal_mccallum": {
@@ -48,20 +48,20 @@
         150000
       ],
       "mh_drop": 0.25,
-      "max_psrf": 1.0068991392114384,
-      "worst_parameter": "etaCD",
-      "mpsrf": 1.0976489495429866,
-      "min_ess": 74.29424497184431,
+      "max_psrf": 1.0111442290627188,
+      "worst_parameter": "rho_v",
+      "mpsrf": 1.0777237969676488,
+      "min_ess": 135.9271180264799,
       "threshold": 1.1,
       "n_params_above_threshold": 0,
       "passed": true,
       "last_stage": {
-        "max_psrf": 1.0379678968619501,
-        "mpsrf": 1.2181902945548007,
-        "min_ess": 197.2108074909654
+        "max_psrf": 1.0340799049314535,
+        "mpsrf": 1.182041719702172,
+        "min_ess": 107.60916999352449
       },
-      "max_stage_shift_sd": 0.46447405734403957,
-      "max_stage_shift_parameter": "thetaHs"
+      "max_stage_shift_sd": 0.4210660243105811,
+      "max_stage_shift_parameter": "thetaW"
     },
     "mh": {
       "blocks": 2,
@@ -69,10 +69,10 @@
       "stage_draws": "100000;150000;150000",
       "mh_drop": 0.25,
       "jscale": 0.3509,
-      "acceptance_chain1": 0.1886,
-      "acceptance_chain2": 0.3011,
-      "log_mdd_laplace": 4241.278923,
-      "log_mdd_mhm": 4244.632709
+      "acceptance_chain1": 0.2828,
+      "acceptance_chain2": 0.3029,
+      "log_mdd_laplace": 4242.355711,
+      "log_mdd_mhm": 4246.900971
     }
   },
   "basal_taylor_splice": {
@@ -86,20 +86,20 @@
         150000
       ],
       "mh_drop": 0.25,
-      "max_psrf": 1.0083146861976484,
-      "worst_parameter": "stderr e_muF",
-      "mpsrf": 1.0488033463655857,
-      "min_ess": 216.41196482589004,
+      "max_psrf": 1.0493652691175923,
+      "worst_parameter": "thetaHs",
+      "mpsrf": 1.193867263961373,
+      "min_ess": 164.4311598063066,
       "threshold": 1.1,
       "n_params_above_threshold": 0,
-      "passed": true,
+      "passed": false,
       "last_stage": {
-        "max_psrf": 1.0160210338254343,
-        "mpsrf": 1.114892962296292,
-        "min_ess": 106.26859113795499
+        "max_psrf": 1.0844146114180748,
+        "mpsrf": 1.263887060688981,
+        "min_ess": 189.4686164287498
       },
-      "max_stage_shift_sd": 0.3248964805740324,
-      "max_stage_shift_parameter": "thetaHs"
+      "max_stage_shift_sd": 0.4047775567060221,
+      "max_stage_shift_parameter": "stderr e_muF"
     },
     "mh": {
       "blocks": 2,
@@ -107,10 +107,10 @@
       "stage_draws": "100000;150000;150000",
       "mh_drop": 0.25,
       "jscale": 0.3763,
-      "acceptance_chain1": 0.2393,
-      "acceptance_chain2": 0.2599,
-      "log_mdd_laplace": 4258.90148,
-      "log_mdd_mhm": 4258.877178
+      "acceptance_chain1": 0.177,
+      "acceptance_chain2": 0.1848,
+      "log_mdd_laplace": 4259.054641,
+      "log_mdd_mhm": 4259.851797
     }
   },
   "gm": {

@@ -1,7 +1,9 @@
 """Behavioural tests for report prose that is decided from the numbers (no output files needed)."""
 
 import pandas as pd
+import pytest
 
+from lib import report_robustness
 from lib.report_convergence import kept_draws_sentence
 from lib.report_sections import basal_pt_bullet
 
@@ -43,3 +45,22 @@ def test_kept_draws_sentence_should_name_only_the_failing_variants():
 def test_kept_draws_sentence_should_report_a_pass_when_every_variant_passes():
     summary = {"basal_taylor": variant("Taylor", True, 1.05)}
     assert "passes" in kept_draws_sentence(summary)
+
+
+def me_frame(fx_12m: list[float]) -> pd.DataFrame:
+    return pd.DataFrame({"me_scale": [0.5, 1, 2], "log_mdd_laplace": [4169.5, 4255.1, 4283.2],
+                         "psi1": 0.013, "thetaF": 0.85, "alphaPi": 1.7, "alphaPiS": 0.5,
+                         "monetary_cpi_12m_per_pp": [-0.33, -0.34, -0.35], "rp_fx_impact_pct": [2.7, 2.5, 2.3],
+                         "rp_fx_12m_pct": fx_12m})
+
+
+@pytest.mark.parametrize("fx_12m, expected", [
+    ([0.49, 0.41, 0.33], "weaker after 12 months at every scale"),
+    ([-0.5, -0.4, -0.3], "stronger after 12 months at every scale"),
+    ([0.2, -0.1, 0.3], "changes sign across scales"),
+])
+def test_me_sensitivity_lines_should_describe_the_12_month_peso_sign_correctly(tmp_path, monkeypatch, fx_12m, expected):
+    (tmp_path / "basal_taylor").mkdir()
+    me_frame(fx_12m).to_csv(tmp_path / "basal_taylor" / "me_sensitivity.csv", index=False)
+    monkeypatch.setattr(report_robustness, "DSGE", tmp_path)
+    assert expected in " ".join(report_robustness.me_sensitivity_lines())

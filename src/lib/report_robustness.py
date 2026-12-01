@@ -88,8 +88,8 @@ def counterfactual_paragraph(f: dict) -> list[str]:
     ]
     if mcc_reversed is not None:
         lines.append(
-            f"The McCallum variant still shows the old pattern: the peso is stronger than before the shock from quarter "
-            f"{mcc_reversed} after impact and the CPI falls ({path_summary(mcc)}).")
+            f"The McCallum variant still shows the old pattern: the peso is stronger than before the shock from "
+            f"{mcc_reversed} quarters after the impact quarter and the CPI falls ({path_summary(mcc)}).")
         lines.append(
             "Moving its ψ1 to 0.01 does not change that "
             f"({paths['basal_mccallum'][PAPER_PSI1].at[q12, 'cum_piS']:+.2f}% at 12 months), so the cause there is not "
@@ -114,7 +114,8 @@ def me_sensitivity_table(tag: str = "basal_taylor") -> pd.DataFrame:
 def me_sensitivity_lines(tag: str = "basal_taylor") -> list[str]:
     me = pd.read_csv(DSGE / tag / "me_sensitivity.csv").set_index("me_scale").sort_index()
     mon = me.monetary_cpi_12m_per_pp
-    anomaly_everywhere = bool((me.rp_fx_12m_pct < 0).all())
+    fx_12m = me.rp_fx_12m_pct
+    same_sign = "weaker" if (fx_12m > 0).all() else "stronger" if (fx_12m < 0).all() else None
     best = me.log_mdd_laplace.idxmax()
     return [
         "Measurement errors are calibrated, not estimated (10% of each domestic observable's sample variance).",
@@ -124,8 +125,9 @@ def me_sensitivity_lines(tag: str = "basal_taylor") -> list[str]:
         me_sensitivity_table(tag).to_markdown(index=False),
         "",
         f"The 12-month price response to a 1 pp rate rise stays between {mon.max():.2f}% and {mon.min():.2f}%, and the "
-        + ("risk-premium shock leaves the peso stronger after 12 months at every scale, so neither result hinges on the "
-           "calibration." if anomaly_everywhere else "risk-premium result changes sign across scales, so it depends on the calibration."),
+        + (f"risk-premium shock leaves the peso {same_sign} after 12 months at every scale "
+           f"({fx_12m.min():.2f}% to {fx_12m.max():.2f}%), so neither result hinges on the calibration."
+           if same_sign else "risk-premium result changes sign across scales, so it depends on the calibration."),
         ("The data prefer the largest measurement error tried (highest log MDD), which argues for estimating the "
          "measurement-error variances rather than fixing them." if best == me.index.max() else
          f"The log MDD is highest at {10 * best:g}% of sample variance."),

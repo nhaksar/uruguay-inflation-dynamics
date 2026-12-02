@@ -10,7 +10,9 @@ function run_model(model, tag, data_file, macros)
   copyfile(fullfile(here, model, [model '.mod']), fullfile(build, [model '.mod']));
   copyfile(fullfile(here, 'common', data_file), fullfile(build, [model '_data.m']));
   cd(build);
-  command = sprintf('dynare %s %s -I%s nolog', model, macros, fullfile(here, 'common'));
+  % console: no MCMC waitbar windows. nixpkgs' Octave on macOS draws them with FLTK, and any FLTK figure
+  % makes Octave segfault on exit, which run_all.sh would record as a failed run.
+  command = sprintf('dynare %s %s -I%s nolog console', model, macros, fullfile(here, 'common'));
   fprintf('%s\n', command);
   eval(command);
   out_dir = fullfile(here, '..', 'output', 'dsge', tag);

@@ -3,7 +3,7 @@ function run_model(model, tag, data_file, macros)
 % and save the results for export to output/dsge/<tag>/dynare_results.mat.
 %   model: 'basal' or 'gm'; data_file: file in dynare/common/; macros: e.g. '-DRULE=1 -DMODE=2'
   pkg load statistics;
-  addpath('/opt/homebrew/opt/dynare/lib/dynare/matlab');
+  add_dynare_path();
   here = fileparts(mfilename('fullpath'));
   build = fullfile(here, 'build', tag);
   if ~exist(build, 'dir'); mkdir(build); end

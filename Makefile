@@ -1,7 +1,7 @@
 # Uruguay inflation dynamics: one command rebuilds everything.
 #   make all        data -> DSGE (Dynare/Octave) -> SVAR -> local projections -> report
 #   make download   fetch missing raw files; `make refresh` re-downloads everything (new vintage)
-# Requirements: uv (Python env pinned in uv.lock), Octave 11 + Dynare 7.1 (brew install dynare),
+# Requirements: the Nix dev shell in flake.nix (`direnv allow` or `nix develop`): uv, Octave 11 + Dynare 7.1,
 #               Octave Forge packages datatypes and statistics (see README).
 # Written for GNU make 3.81 (the macOS default): no grouped targets; multi-output steps use one
 # representative output file or a stamp file.

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import ssl
 import sys
 import time
 import urllib.parse
@@ -24,13 +25,17 @@ import truststore
 
 truststore.inject_into_ssl()  # BCU omits its intermediate cert; the OS store resolves it
 
+import certifi  # noqa: E402
 import requests  # noqa: E402  (must follow truststore injection)
 import yaml  # noqa: E402
+from requests.adapters import HTTPAdapter  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 MANIFEST = RAW_DIR / "MANIFEST.csv"
 CONFIG = ROOT / "config" / "sources.yaml"
+BCU_HOST = "https://www.bcu.gub.uy/"
+BCU_INTERMEDIATES = ROOT / "config" / "certs" / "bcu_intermediates.pem"
 USER_AGENT = "Mozilla/5.0 (research data download; uruguay-inflation-dynamics)"
 DEFAULT_MIN_BYTES = 500
 RETRIES = 3
@@ -38,6 +43,21 @@ RETRIES = 3
 
 class DownloadError(RuntimeError):
     pass
+
+
+class BcuAdapter(HTTPAdapter):
+    """Verify BCU against certifi plus the intermediates its server fails to send.
+
+    Only machines whose OS trust store lacks the Abitab/Certum intermediates need this: truststore
+    cannot fetch them (no AIA chasing), so the chain breaks. The intermediates are public CA certs
+    that chain to Certum Trusted Network CA, which certifi trusts.
+    """
+
+    def init_poolmanager(self, *args, **kwargs):
+        context = ssl.create_default_context(cafile=certifi.where())
+        context.load_verify_locations(cafile=str(BCU_INTERMEDIATES))
+        kwargs["ssl_context"] = context
+        super().init_poolmanager(*args, **kwargs)
 
 
 def load_sources() -> list[dict]:
@@ -127,6 +147,7 @@ def main() -> int:
 
     manifest = read_manifest()
     session = requests.Session()
+    session.mount(BCU_HOST, BcuAdapter())
     failures = []
     for source in sources:
         dest = RAW_DIR / source["dest"]

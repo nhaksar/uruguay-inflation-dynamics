@@ -1,7 +1,7 @@
 function export_results(tag, model)
 % Export Dynare posterior results for output/dsge/<tag>/ as CSV (read by src/06_dsge_export.py).
   pkg load statistics;
-  addpath('/opt/homebrew/opt/dynare/lib/dynare/matlab');
+  add_dynare_path();
   dynare_config();  % puts Dynare's subfolders (shock_decomposition, ...) on the path
   here = fileparts(mfilename('fullpath'));
   out_dir = fullfile(here, '..', 'output', 'dsge', tag);

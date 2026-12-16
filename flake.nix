@@ -38,6 +38,10 @@
           # Let uv manage the project venv but use the Nix-provided interpreter.
           UV_PYTHON = "${pkgs.python313}/bin/python3";
           UV_PYTHON_DOWNLOADS = "never";
+
+          # PyPI wheels (numpy, scipy, pandas) link against libstdc++ and libz, which NixOS does not
+          # put on the default loader path.
+          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib pkgs.zlib ];
         };
 
         formatter = pkgs.nixpkgs-fmt;

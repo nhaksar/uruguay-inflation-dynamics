@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Stages 2 and 3 of the Basal et al. estimations, run after dynare/run_all.sh (stage 1: 100,000 draws per chain).
 # Each stage continues both chains for EXTRA draws, with the covariance of the previous stage's kept draws as the
 # random-walk proposal (Dynare load_mh_file + use_mh_covariance_matrix), scaled by that stage's JSCALE.

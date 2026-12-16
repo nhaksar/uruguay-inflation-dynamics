@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Run all DSGE estimations in parallel; each writes output/dsge/<tag>/run.log and dynare_results.mat.
 set -u
 cd "$(dirname "$0")"

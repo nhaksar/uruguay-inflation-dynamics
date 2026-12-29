@@ -33,9 +33,12 @@ The DSGE stage is the slow one: four Metropolis-Hastings runs (2 chains × 100,0
 
 ## Requirements
 
-- [uv](https://docs.astral.sh/uv/) (Python 3.13; versions pinned in `pyproject.toml` and `uv.lock`).
-- Octave 11.3 and Dynare 7.1: `brew install dynare` (installs Octave as a dependency).
-- Octave Forge packages, which Dynare needs under Octave: `octave --eval "pkg install -forge datatypes; pkg install -forge statistics"`.
+- [Nix](https://nixos.org/) with flakes enabled, plus [direnv](https://direnv.net/) (optional).
+  `direnv allow` (or `nix develop`) enters a shell with everything below; `flake.lock` pins the versions.
+  - Octave 11.3 with the Octave Forge packages `statistics` and `datatypes`, which Dynare needs under Octave.
+  - Dynare 7.1, built from source by `nix/dynare.nix` (the first build takes a few minutes; nixpkgs has no Dynare).
+    The shell sets `DYNARE_ROOT`, which `dynare/add_dynare_path.m` puts on the Octave path.
+  - [uv](https://docs.astral.sh/uv/) on Nix's Python 3.13; Python packages are pinned in `pyproject.toml` and `uv.lock`.
 - Network access to INE, BCU, BIS, IMF, OECD, ECB, BCB, INDEC, World Bank and EIA. FRED is not used (it was unreachable from the build machine).
 
 ## Layout

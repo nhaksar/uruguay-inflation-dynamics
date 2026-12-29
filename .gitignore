@@ -32,6 +32,11 @@ output/dsge/.estimated
 output/dsge/**/draws_chain*.csv
 output/dsge/**/*.log
 
+# Nix and direnv
+.direnv/
+result
+result-*
+
 # LaTeX build files
 report/paper/*.aux
 report/paper/*.log

@@ -4,7 +4,7 @@ function me_sensitivity(tag, data_file, macros, scales)
 % scale to output/dsge/<tag>/me_sensitivity.csv. Needs the variant's estimation (make dsge) on disk; no MCMC.
 %   e.g. me_sensitivity('basal_taylor', 'observables_tbill.m', '-DRULE=1 -DRATE=1', [0.5 1 2])
   pkg load statistics;
-  addpath('/opt/homebrew/opt/dynare/lib/dynare/matlab');
+  add_dynare_path();
   here = fileparts(mfilename('fullpath'));
   start_file = fullfile(here, 'build', tag, 'basal', 'Output', 'basal_mean.mat');
   if ~exist(start_file, 'file')

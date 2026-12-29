@@ -5,7 +5,7 @@ function premium_counterfactuals(tag, data_file, macros)
 % Needs the variant's estimation (make dsge) on disk; it runs no mode search or MCMC.
 %   e.g. premium_counterfactuals('basal_taylor', 'observables_tbill.m', '-DRULE=1 -DRATE=1')
   pkg load statistics;
-  addpath('/opt/homebrew/opt/dynare/lib/dynare/matlab');
+  add_dynare_path();
   here = fileparts(mfilename('fullpath'));
   point_file = fullfile(here, 'build', tag, 'basal', 'Output', 'basal_mean.mat');
   if ~exist(point_file, 'file')

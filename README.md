@@ -30,6 +30,7 @@ The DSGE stage is the slow one: four Metropolis-Hastings runs (2 chains × 100,0
 | `make dsge` | Builds DSGE observables, estimates all variants, exports posterior results. |
 | `make svar`, `make lp` | SVAR and local projections. |
 | `make report` | Renders `report/report.md` from the stage outputs. |
+| `make paper` | Builds `report/paper/paper.pdf`, the LaTeX version for circulation. Needs `latexmk` and TeX Live with `newtx` and `threeparttable`. |
 
 ## Requirements
 

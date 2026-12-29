@@ -1,0 +1,631 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{booktabs,threeparttable,array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\usepackage[round,authoryear]{natbib}
+\usepackage{xcolor}
+\definecolor{link}{HTML}{1F4E8C}
+\usepackage[colorlinks=true,allcolors=link]{hyperref}
+\hypersetup{pdftitle={Uruguay Inflation Dynamics: Pass-Through, Monetary Transmission, and Expectations}, pdfauthor={Nikhil Haksar}}
+
+% In-text numbers come from generated/values.tex; an undefined key is an error, not a blank.
+\input{generated/values}
+\newcommand{\V}[1]{\ifcsname value@#1\endcsname\csname value@#1\endcsname\else\PackageError{paper}{Undefined value: #1}{Run src/10_paper.py}\fi}
+\graphicspath{{generated/}}
+\setstretch{1.12}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\bibsep}{3pt}
+\newcommand{\pp}{percentage points}
+\newenvironment{notes}{\begin{tablenotes}[flushleft]\footnotesize\item[]\hspace{-\labelsep}\emph{Notes:}\ \ignorespaces}{\end{tablenotes}}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.7}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+
+\title{\textbf{Uruguay Inflation Dynamics:\\ Pass-Through, Monetary Transmission, and Expectations}}
+\author{Nikhil Haksar}
+\date{December 2026\\[4pt] \normalsize Preliminary draft}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent
+We estimate exchange-rate pass-through and monetary transmission in Uruguay since 2005 with three methods on a common dataset: a sign-restricted structural VAR, local projections, and a Bayesian DSGE model that follows \citet{basal2016}.
+After a risk-premium shock that depreciates the peso by 1\% on impact, the VAR puts consumer prices \V{cpi-svar-12}\% higher at 12 months and \V{cpi-svar-24}\% higher at 24 months; local projections give \V{cpi-lp-12}\% and \V{cpi-lp-24}\%.
+The conventional pass-through ratios nonetheless differ widely at 24 months (\V{pt-svar-24} against \V{pt-lp-24}), mainly because the two methods disagree about how long the depreciation lasts.
+A policy rate 1 percentage point higher lowers the price level after 12 months by \V{mon-svar-abs}\% in the sign-identified VAR and \V{mon-dsge-abs}\% in the DSGE, but by only \V{mon-chol-abs}\% under a recursive scheme that leaves the sign of the price response free.
+Analysts' inflation expectations respond to both shocks.
+The DSGE results are provisional: the baseline chains fail a multivariate convergence test and the posterior is bimodal.
+
+\medskip
+\noindent\textbf{JEL codes:} C32, E31, E52, F31, F41.\\
+\noindent\textbf{Keywords:} exchange-rate pass-through, monetary transmission, local projections, sign restrictions, DSGE, Uruguay.
+\end{abstract}
+
+\section{Introduction}
+
+How much of a peso depreciation reaches Uruguayan consumer prices, and how much does monetary policy move them?
+The answers in the literature depend on the shock and on the method.
+\citet{gianelli2011} finds long-run pass-through close to one, with a speed that has fallen since the mid-1990s.
+\citet{zacheo2019} and \citet{cuitino2021} find that pass-through depends on the shock behind the depreciation and on the credibility of monetary policy.
+We have not found a study that compares a DSGE model, a structural VAR (SVAR), and local projections (LPs) on the same Uruguayan data, so it is hard to tell whether published differences reflect the economy or the method.
+
+This paper makes that comparison for January 2005 to August 2026 (2005Q2 to 2026Q2 for the quarterly DSGE).
+There are four main findings.
+
+\begin{enumerate}
+\item \textbf{The price response to a depreciation is modest, and the SVAR and LPs broadly agree on it.}
+Per 1\% initial depreciation, the CPI is \V{cpi-svar-6}\% higher at 6 months, \V{cpi-svar-12}\% at 12, and \V{cpi-svar-24}\% at 24 in the SVAR; the LP estimates are \V{cpi-lp-6}\%, \V{cpi-lp-12}\%, and \V{cpi-lp-24}\%.
+
+\item \textbf{Pass-through ratios diverge because the exchange-rate paths do.}
+At 24 months the ratio is \V{pt-svar-24} in the SVAR and \V{pt-lp-24} in the LPs.
+The exchange-rate path in the denominator accounts for \V{gap-fx-share-24}\% of that gap in logs.
+
+\item \textbf{The estimated effect of monetary policy depends on identification.}
+Estimates that impose or imply a falling price level give \V{mon-svar}\% to \V{mon-dsge}\% at 12 months.
+The recursive SVAR gives \V{mon-chol}\%, with activity rising at first.
+
+\item \textbf{Expectations respond to both shocks.}
+Analysts' 12-month-ahead expectations rise by \V{exp-rp} \pp{} six months after a 1\% risk-premium depreciation, and fall by \V{exp-mon-abs} \pp{} a year after a 1 percentage point rise in the call rate.
+\end{enumerate}
+
+The DSGE is informative about monetary transmission and about pass-through at short horizons only.
+Its risk-premium shock produces a depreciation that has almost entirely unwound after a year, which leaves the longer-horizon ratio undefined in practice.
+
+The paper is organized as follows.
+Section~\ref{sec:data} describes the monetary regimes and the data, and Section~\ref{sec:methods} sets out the three methods.
+Section~\ref{sec:results} presents the results, Section~\ref{sec:reconcile} examines why the methods disagree, and Section~\ref{sec:limits} lists the limitations.
+The appendices document the DSGE estimation and the full set of SVAR responses.
+
+\section{Monetary regimes and data}\label{sec:data}
+
+\subsection{Regimes}
+
+The sample spans three changes of operating instrument (Table~\ref{tab:regimes}).
+The Banco Central del Uruguay (BCU) adopted an overnight interest rate as its instrument in September 2007, replaced it with a monetary-aggregates reference in July 2013, and returned to the interest rate in September 2020.
+Each model below imposes constant parameters across these regimes, apart from the explicit sample splits.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Monetary policy regimes, 2005 to present}\label{tab:regimes}
+\small
+\input{generated/tab_regimes}
+\begin{notes}
+TPM is the \emph{tasa de pol\'itica monetaria}, the BCU's overnight policy rate. $M1'$ is currency plus demand and savings deposits in pesos.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\subsection{Data}
+
+Headline inflation has averaged \V{infl-mean}\% a year since 2005 and was \V{infl-last}\% in October 2026 (Figure~\ref{fig:inflation}).
+The data come from public sources: the Instituto Nacional de Estad\'istica (INE), the BCU, the BIS, the IMF, and the OECD, among others.
+All series were retrieved in late November 2026.
+Four choices matter for the results.
+
+\begin{itemize}
+\item \textbf{CPI components.}
+INE publishes core, tradable, and non-tradable CPI only from late 2022.
+We rebuild them back to 2005 from item-level indices.
+Where both exist, the rebuilt core index matches INE's official one to within 0.0015 \pp{} a month.
+\item \textbf{Policy rate.}
+The BCU does not publish a downloadable history of the policy rate.
+The SVAR and LPs use the interbank call rate, which tracks the policy rate in interest-rate regimes; the DSGE uses the IMF's Treasury-bill yield.
+\item \textbf{Activity.}
+The BCU's monthly activity index starts in 2016.
+The monthly models therefore use manufacturing output excluding the oil refinery.
+\item \textbf{Sovereign spread.}
+No spread series is publicly downloadable, so no method uses one.
+This limits how well a country-risk shock can be separated from other exchange-rate shocks.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_inflation}
+\caption{Inflation, expectations, and the target range}\label{fig:inflation}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Year-on-year rates. Grey shading marks monetary-aggregates regimes. The expectation is the median of the BCU analyst survey, plotted at the survey date. The target range is shown only for months where we could source it (see Table~\ref{tab:target}).
+\end{minipage}
+\end{figure}
+
+\section{Methods}\label{sec:methods}
+
+\subsection{Structural VAR}
+
+The monthly VAR contains a foreign block $x^f_t$ (activity in Brazil and Argentina, the US policy rate, and Uruguay's export prices) and a domestic block $x^d_t$ (manufacturing output, headline CPI, the call rate, and the UYU/USD exchange rate):
+\begin{equation}
+\begin{pmatrix} x^f_t \\ x^d_t \end{pmatrix}
+= c + \delta t + \sum_{j=1}^{p}
+\begin{pmatrix} A^{ff}_j & 0 \\ A^{df}_j & A^{dd}_j \end{pmatrix}
+\begin{pmatrix} x^f_{t-j} \\ x^d_{t-j} \end{pmatrix}
++ B \varepsilon_t , \qquad \varepsilon_t \sim (0, I).
+\end{equation}
+The zero block makes the foreign variables exogenous to Uruguay.
+Variables other than interest rates enter in log levels, and the Akaike criterion selects $p=3$ (\V{svar-n} effective observations).
+
+We identify domestic shocks in two ways.
+The \emph{sign-restricted} scheme rotates the domestic columns of the Cholesky factor \citep{rubio2010} and keeps rotations that satisfy the signs in Table~\ref{tab:signs} on impact and in the following month.
+A monetary tightening raises the rate and lowers prices, activity, and the exchange rate (an appreciation).
+A risk-premium shock depreciates the peso and raises prices and the interest rate.
+The \emph{recursive} scheme orders the domestic variables as listed above and leaves all signs free.
+
+Bands come from a residual bootstrap with 500 draws; \V{svar-accepted} yield an admissible rotation in the sign-restricted baseline.
+Those bands therefore mix sampling and identification uncertainty, and the pointwise median is not the response of any single model \citep{fry2011}.
+
+\subsection{Local projections}
+
+Following \citet{jorda2005}, we estimate each horizon $h$ separately.
+The response of an outcome $y$ to a depreciation that is 1\% on impact is $\beta_h$ in
+\begin{equation}\label{eq:lp}
+y_{t+h} - y_{t-1} = \alpha_h + \beta_h\, \Delta s_t + \Gamma_h' w_{t-1} + u_{t+h},
+\end{equation}
+where $s_t$ is the log exchange rate and $w_{t-1}$ holds six lags of monthly changes in headline and core CPI, the exchange rate, activity, the call rate, and the foreign variables.
+The pass-through ratio replaces $\Delta s_t$ with the cumulative change over the same horizon:
+\begin{equation}\label{eq:pt}
+p_{t+h} - p_{t-1} = \alpha_h + \rho_h \left(s_{t+h} - s_{t-1}\right) + \Gamma_h' w_{t-1} + v_{t+h}.
+\end{equation}
+In both equations we instrument the exchange-rate term with the SVAR's risk-premium shock (LP-IV); the monetary responses instrument the change in the call rate with the SVAR's monetary shock.
+With a single instrument, $\rho_h$ equals the CPI response divided by the exchange-rate response from equation~\eqref{eq:lp}.
+Standard errors are Newey--West with $h+1$ lags \citep{newey1987}.
+Because the instrument weakens with the horizon, we also report \citet{anderson1949} sets and the effective first-stage $F$ \citep{montiel2013}.
+
+\subsection{DSGE model}
+
+The DSGE model follows \citet{basal2016}, a small open-economy New Keynesian model built at the BCU.
+It has sticky prices and wages with indexation, local-currency pricing of imports, separate blocks for home goods, imports, and meat and dairy, exogenous fruit, vegetable, and administered (FVA) prices, and commodity endowments.
+Two features matter here.
+The first is the interest-rate rule in the baseline variant,
+\begin{equation}
+\hat R_t = \rho_R \hat R_{t-1} + (1-\rho_R)\left[\alpha_\pi \hat\pi_t + \alpha_y \widehat{\Delta y}_t + \alpha_{\pi^S} \hat\pi^S_t\right] + \varepsilon^R_t ,
+\end{equation}
+which responds to inflation, output growth, and depreciation $\hat\pi^S_t$.
+The second is the country premium, which falls as net foreign assets rise:
+\begin{equation}
+\hat\xi_t = -\psi_1\, \widehat{(rer\, b^*)}_t + \hat\zeta_t ,
+\end{equation}
+where $\hat\zeta_t$ is the risk-premium shock.
+
+We estimate three variants on 20 quarterly observables from 2005Q2 to 2026Q2: the Taylor-rule baseline, a McCallum-type money-growth rule, and a Taylor rule with a policy rate spliced across regimes.
+A canonical \citet{gali2005} model on a subset of the same series serves as a benchmark.
+Appendix~\ref{app:dsge} covers departures from the original, priors, and convergence.
+
+\subsection{Reporting conventions}
+
+Pass-through at horizon $h$ is the cumulative CPI change divided by the cumulative depreciation since before the shock.
+It is reported as ``n.m.'' (not meaningful) when the peso is stronger than before the shock in most draws, since the ratio then no longer measures pass-through from a depreciation.
+Bands are 68\% unless stated: 16th to 84th percentiles for the SVAR and DSGE, and one standard error either side for the LPs.
+
+\section{Results}\label{sec:results}
+
+\subsection{Exchange-rate pass-through}
+
+Table~\ref{tab:pt} compares pass-through ratios across methods.
+Every meaningful estimate is well below one at two years, but the range is wide.
+The sign-restricted SVAR rises from \V{pt-svar-6} at 6 months to \V{pt-svar-24} at 24 months, while the LP-IV estimate moves only from \V{pt-lp-6} to \V{pt-lp-24}.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Exchange-rate pass-through to the CPI}\label{tab:pt}
+\small
+\input{generated/tab_pass_through}
+\begin{notes}
+Cumulative CPI change divided by cumulative peso depreciation, with 68\% bands in brackets. n.m.: not meaningful, because the peso is stronger than before the shock in most draws. The 12-month Taylor-rule ratio divides by a depreciation close to zero, hence the width of its band.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+The DSGE baseline gives \V{dsge-taylor-pt-6} at 6 months, close to the LPs.
+Its risk-premium shock depreciates the peso by \V{dsge-taylor-fx-impact}\% on impact, but the peso is still weaker than before the shock in only \V{dsge-taylor-weaker-12}\% of draws at 12 months and \V{dsge-taylor-weaker-24}\% at 24.
+The CPI is \V{dsge-taylor-cpi-12}\% higher at 12 months.
+
+We draw no conclusions from the Gal\'i--Monacelli row.
+Import prices adjust fully on impact in that model, so its ratio (\V{gm-pt-6} at 6 months) mostly reflects the calibrated import share of 0.30.
+
+\subsection{Monetary transmission}
+
+Figure~\ref{fig:monetary} shows the 12-month CPI response to a policy rate that is 1 percentage point higher on impact.
+The estimates in blue come from the DSGE or from SVAR shocks identified by requiring prices to fall.
+They range from \V{mon-svar}\% (call-rate SVAR) to \V{mon-dsge}\% (DSGE).
+
+This agreement is partly built in.
+The sign restrictions impose a falling CPI on impact and in the next month, and the sign-based LPs use the same shocks.
+The estimates in orange leave the sign free.
+The recursive SVAR gives \V{mon-chol}\% (68\% band \V{mon-chol-band}) with activity \V{chol-activity-6}\% higher at 6 months, a pattern common in recursively identified monetary VARs; the corresponding LP gives \V{mon-lp_chol}\%.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_monetary}
+\caption{CPI response to a monetary tightening after 12 months}\label{fig:monetary}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Points are medians (SVAR, DSGE) or point estimates (LPs); bars are 68\% bands. Blue circles: the sign of the price response is imposed at short horizons or implied by the model. Orange squares: the sign is left free. The Gal\'i--Monacelli model is omitted because its estimated monetary shock lowers the policy rate on impact.
+\end{minipage}
+\end{figure}
+
+\subsection{Sources of inflation variance}
+
+The methods attribute inflation to different shocks (Table~\ref{tab:variance}).
+The sign-restricted SVAR assigns \V{vd-svar-rp}\% of the 12-month forecast-error variance of the CPI to risk-premium shocks; the DSGE assigns them \V{vd-dsge-rp}\% of quarterly inflation variance and gives mark-up shocks \V{vd-dsge-markup}\%.
+
+The two are not directly comparable, since one describes the monthly price level and the other quarterly inflation.
+The shocks also differ in content.
+The risk-premium shock is the only domestic SVAR shock required to depreciate the peso and raise prices together, so it probably absorbs import-price and food-price disturbances that the DSGE models separately.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Shares of inflation forecast-error variance (\%)}\label{tab:variance}
+\small
+\input{generated/tab_variance}
+\begin{notes}
+DSGE: quarterly CPI inflation, 4 quarters ahead, posterior mean. SVAR: CPI level, 12 months ahead, bootstrap medians, which need not sum to 100. ``Other domestic'' covers demand, supply, and FVA-price shocks in the DSGE, demand and supply shocks in the sign-restricted SVAR, and activity and CPI innovations in the recursive SVAR. n.a.: not separately identified.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\subsection{State dependence}
+
+We also let the response to an \emph{observed} depreciation vary with the state of the economy (Table~\ref{tab:states}; Appendix Figure~\ref{fig:states}).
+One pattern repeats across horizons: appreciations are followed by larger price changes than depreciations, and this survives dropping the 2008--09 crisis.
+
+We read this as a correlation, not as causal asymmetry.
+Observed exchange-rate changes are not exogenous, and the large appreciations (2005--08 and 2022--24) coincide with disinflations that had other causes too.
+The table also contains \V{state-tests} equality tests.
+The smallest $p$-value (\V{state-p-min}) is above the 5\% Bonferroni threshold of \V{state-bonferroni}.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{CPI response to a 1\% observed exchange-rate change, by state}\label{tab:states}
+\small
+\input{generated/tab_states}
+\begin{notes}
+OLS local projections with Newey--West standard errors in parentheses. The response to an appreciation is expressed per 1\% change, so a positive value means that prices fall when the peso appreciates.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\subsection{Expectations}
+
+Analysts' expectations move with the shocks that move inflation (Figure~\ref{fig:expectations}).
+They rise by \V{exp-rp} \pp{} (s.e.\ \V{exp-rp-se}) six months after a 1\% risk-premium depreciation, and the response to a 1 percentage point rise in the call rate is \V{exp-mon} \pp{} (s.e.\ \V{exp-mon-se}) after 12 months.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_expectations}
+\caption{Response of analysts' 12-month-ahead inflation expectations}\label{fig:expectations}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} LP-IV estimates using the sign-restricted SVAR shocks as instruments. Shaded areas are 68\% bands.
+\end{minipage}
+\end{figure}
+
+Expectations were on average \V{bias} \pp{} below the inflation outturn 12 months later.
+With overlapping forecasts the standard error is also \V{bias-se} ($t={}$\V{bias-t}, \V{bias-n} monthly observations), so there is no evidence of systematic bias.
+
+Relative to the BCU's target, expectations look less well anchored (Table~\ref{tab:target}).
+They were above the midpoint of the range on average in every window we could source, by \V{target-gap-min} to \V{target-gap-max} \pp{}.
+They have moved closer: \V{target-in-2}\% of months are inside the (narrower) range since September 2022, against \V{target-in-1}\% before.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Expectations and inflation relative to the target range}\label{tab:target}
+\small
+\input{generated/tab_target}
+\begin{notes}
+Covers the \V{target-months} months for which the range could be sourced. The dates of range changes in 2005--2011 and 2013 to mid-2014 differ across the sources we reached, so those months are excluded.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\section{Why the methods disagree}\label{sec:reconcile}
+
+\subsection{Pass-through: the denominator matters most}
+
+The pass-through ratio divides a price response by an exchange-rate response.
+Table~\ref{tab:decomposition} and Figure~\ref{fig:pt} separate the two, with both scaled to a 1\% depreciation on impact.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_pass_through}
+\caption{Responses to a risk-premium shock that depreciates the peso by 1\% on impact}\label{fig:pt}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Solid blue lines and circles: sign-restricted SVAR. Dashed orange lines and squares: LP-IV. Shaded areas and bars are 68\% bands.
+\end{minipage}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Decomposing pass-through into price and exchange-rate responses}\label{tab:decomposition}
+\small
+\input{generated/tab_decomposition}
+\begin{notes}
+Responses to a risk-premium shock scaled to a 1\% depreciation on impact, with 68\% bands. The SVAR ratio is the median of draw-level ratios, so it need not equal the ratio of the medians.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+The CPI responses are similar, and their bands overlap at every horizon.
+The exchange-rate responses are not: their bands are disjoint at 6 and 12 months and barely touch at 24.
+In the SVAR the depreciation fades to \V{fx-svar-24} of its initial size by 24 months.
+In the LPs it builds to \V{fx-lp-6} at 6 months and is still \V{fx-lp-24} at 24.
+In logs, the exchange-rate path accounts for \V{gap-fx-share-6}\%, \V{gap-fx-share-12}\%, and \V{gap-fx-share-24}\% of the gap between the two ratios at 6, 12, and 24 months.
+
+This changes how the ratios should be read.
+The SVAR's \V{pt-svar-24} does not mean that over half of a depreciation reaches prices.
+It means that prices stay up while the peso recovers part of its loss.
+For a policymaker asking what a given shock does to prices, the CPI response is the more stable number.
+
+In population, LPs and VARs estimate the same impulse responses when lag structures are unrestricted \citep{plagborg2021}, so the difference must come from the finite-sample specification.
+One candidate is the treatment of trends: the SVAR is estimated in log levels around a linear trend with three lags, which pulls the exchange rate back toward trend, whereas the LPs use differences and impose no such reversion.
+We have not tested this explanation.
+
+\subsection{Robustness of the gap}
+
+The gap in ratios is not specific to one specification (Table~\ref{tab:robustness}).
+The SVAR median at 24 months ranges from \V{pt-svar-24-min} to \V{pt-svar-24-max} across five variants.
+On the LP side the instrument is weak at 12 and 24 months (effective $F$ of \V{pt-lp-f-12} and \V{pt-lp-f-24}), but the Anderson--Rubin set, which remains valid with a weak instrument, is \V{pt-lp-ar-24} at 24 months and excludes every SVAR median from the sign-restricted variants.
+The exception is the LP that uses the recursive exchange-rate shock as its instrument: its first stage is weaker still, and its 24-month set is wide enough to include the SVAR values.
+This is not a formal test of equality, since both estimates use the same data and the LP bands ignore that the instrument is itself estimated.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Pass-through across specifications}\label{tab:robustness}
+\small
+\input{generated/tab_robustness}
+\begin{notes}
+SVAR: median, with the 68\% band in brackets. LP-IV: point estimate, with the 68\% Anderson--Rubin set and the effective first-stage $F$ below it; values of $F$ under 10 are conventionally considered weak.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\subsection{Monetary transmission: different experiments}
+
+Three things separate the monetary estimates.
+
+\textbf{Identification.}
+On the same data and lags, the sign-restricted SVAR gives \V{mon-svar}\% and the recursive one \V{mon-chol}\%.
+
+\textbf{Persistence of the rate.}
+Every estimate is scaled to a rate 1 percentage point higher \emph{on impact}, but the paths that follow differ (Appendix Figure~\ref{fig:rates}).
+In the SVAR the call rate is only \V{rate-svar-1} \pp{} higher one month later.
+In the DSGE, \V{rate-dsge-1} of the initial increase remains after one quarter and \V{rate-dsge-4} after four.
+The DSGE therefore describes a more sustained tightening, and its larger price response is not evidence of stronger transmission per unit of policy.
+
+\textbf{The call rate as an instrument.}
+The call rate was not the policy instrument between July 2013 and August 2020, when it ranged from \V{call-min}\% to \V{call-max}\%.
+Shocks identified from it probably mix policy with money-market noise.
+Using the T-bill yield instead gives \V{mon-svar_tbill}\%, with a wide band (\V{mon-svar_tbill-band}).
+
+\subsection{The DSGE exchange-rate path}
+
+In the DSGE baseline, \V{dsge-unwound-12}\% of the impact depreciation has gone after 12 months at the posterior mean.
+Three parameters are natural suspects: the debt elasticity of the premium $\psi_1$, the policy response to depreciation $\alpha_{\pi^S}$, and import price stickiness $\theta_F$.
+Table~\ref{tab:counterfactuals} re-solves the model with each one changed.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{DSGE risk-premium shock under alternative parameter values}\label{tab:counterfactuals}
+\small
+\input{generated/tab_counterfactuals}
+\begin{notes}
+Taylor-rule variant; cumulative responses to a one-standard-deviation shock. Each row changes only the parameters named and keeps the rest at the posterior mean, without re-estimation. The first row can differ slightly from the posterior medians quoted in the text.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+A lower $\psi_1$ slows the unwinding, and removing the policy response to depreciation speeds it up, but none of the changes produces a depreciation that lasts two years.
+The elasticity has large effects because steady-state net foreign assets in the model are about 11 quarters of GDP.
+A depreciation raises the peso value of those assets, which lowers the premium and strengthens the peso.
+Uruguay is a net debtor, so this valuation effect has the wrong sign relative to the data, which is a reason to discount the model's exchange-rate dynamics.
+
+The McCallum variant behaves differently.
+The peso is stronger than before the shock within a year and the CPI falls slightly (\V{dsge-mccallum-cpi-12}\% at 12 months).
+We have not established why.
+
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{DSGE convergence.}
+Two of the three Basal et al.\ variants fail the multivariate convergence test, and the baseline posterior is bimodal (Appendix~\ref{app:convergence}).
+All DSGE bands are provisional.
+\item \textbf{Regime changes.}
+One sample covers three changes of operating instrument, and only the state splits allow parameters to differ.
+\item \textbf{Sign restrictions.}
+They fix the direction of the CPI response for two months after monetary and risk-premium shocks, and the sign-based LPs inherit them.
+\item \textbf{Generated instruments.}
+The LP-IV standard errors treat the SVAR shocks as data.
+\item \textbf{Proxies.}
+The T-bill yield stands in for the policy rate and manufacturing for activity.
+Without a sovereign spread, country risk cannot be separated from other exchange-rate shocks.
+\item \textbf{Data construction.}
+Seasonal adjustment uses STL rather than X-13.
+Investment growth in the 2005-base and 2016-base national accounts is uncorrelated where they overlap ($-0.02$), so DSGE investment dynamics before 2016 rest on a series that was later revised substantially.
+\item \textbf{Expectations.}
+The DSGE has rational expectations and no survey observable, so it cannot speak to the expectations channel.
+\end{itemize}
+
+\section{Conclusion}
+
+On a common dataset, the SVAR and local projections agree more about prices than their pass-through ratios suggest.
+A risk-premium shock that depreciates the peso by 1\% on impact raises the CPI by roughly 0.15\% to 0.25\% within two years.
+The ratios differ because the methods disagree about the persistence of the depreciation, so studies that report a pass-through ratio should report the exchange-rate path next to it.
+
+The evidence on monetary policy is weaker.
+A tightening lowers prices when the identification or the model says it should, and the effect is close to zero when the sign is left free.
+Sharper identification, for example from policy surprises around BCU meetings since 2020, would do more to settle the question than further variants of the models used here.
+
+For the DSGE, the priorities are to resolve the bimodal posterior with longer or multi-start chains, to revisit the steady-state foreign asset position, and to add survey expectations as an observable.
+
+\begin{thebibliography}{99}
+\bibitem[Anderson and Rubin(1949)]{anderson1949} Anderson, T.~W. and Rubin, H. (1949). Estimation of the parameters of a single equation in a complete system of stochastic equations. \emph{Annals of Mathematical Statistics}, 20(1): 46--63.
+\bibitem[Basal et~al.(2016)]{basal2016} Basal, J., Carballo, P., Cuiti\~no, F., Frache, S., Mourelle, J., Rodr\'iguez, H., Rodr\'iguez, V., and Vicente, L. (2016). Un modelo estoc\'astico de equilibrio general para la econom\'ia uruguaya. Documento de Trabajo 002-2016, Banco Central del Uruguay.
+\bibitem[Brooks and Gelman(1998)]{brooks1998} Brooks, S.~P. and Gelman, A. (1998). General methods for monitoring convergence of iterative simulations. \emph{Journal of Computational and Graphical Statistics}, 7(4): 434--455.
+\bibitem[Cuiti\~no et~al.(2021)]{cuitino2021} Cuiti\~no, F., Medina, J.~P., and Zacheo, L. (2021). Exchange rate pass-through conditional on shocks and monetary policy credibility: The case of Uruguay. Documento de Trabajo 008-2021, Banco Central del Uruguay.
+\bibitem[Fry and Pagan(2011)]{fry2011} Fry, R. and Pagan, A. (2011). Sign restrictions in structural vector autoregressions: A critical review. \emph{Journal of Economic Literature}, 49(4): 938--960.
+\bibitem[Gal\'i and Monacelli(2005)]{gali2005} Gal\'i, J. and Monacelli, T. (2005). Monetary policy and exchange rate volatility in a small open economy. \emph{Review of Economic Studies}, 72(3): 707--734.
+\bibitem[Gianelli(2011)]{gianelli2011} Gianelli, D. (2011). El traspaso de tipo de cambio a precios en Uruguay. Documento de Trabajo 008-2011, Banco Central del Uruguay.
+\bibitem[Jord\`a(2005)]{jorda2005} Jord\`a, \`O. (2005). Estimation and inference of impulse responses by local projections. \emph{American Economic Review}, 95(1): 161--182.
+\bibitem[Montiel~Olea and Pflueger(2013)]{montiel2013} Montiel Olea, J.~L. and Pflueger, C. (2013). A robust test for weak instruments. \emph{Journal of Business \& Economic Statistics}, 31(3): 358--369.
+\bibitem[Newey and West(1987)]{newey1987} Newey, W.~K. and West, K.~D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. \emph{Econometrica}, 55(3): 703--708.
+\bibitem[Plagborg-M{\o}ller and Wolf(2021)]{plagborg2021} Plagborg-M{\o}ller, M. and Wolf, C.~K. (2021). Local projections and VARs estimate the same impulse responses. \emph{Econometrica}, 89(2): 955--980.
+\bibitem[Rubio-Ram\'irez et~al.(2010)]{rubio2010} Rubio-Ram\'irez, J.~F., Waggoner, D.~F., and Zha, T. (2010). Structural vector autoregressions: Theory of identification and algorithms for inference. \emph{Review of Economic Studies}, 77(2): 665--696.
+\bibitem[Zacheo and G\"uenaga(2019)]{zacheo2019} Zacheo, L. and G\"uenaga, M. (2019). Traspaso de tipo de cambio a precios y relaci\'on con la credibilidad de la pol\'itica monetaria. Documento de Trabajo 003-2019, Banco Central del Uruguay.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\renewcommand{\thetable}{\Alph{section}.\arabic{table}}
+\renewcommand{\thefigure}{\Alph{section}.\arabic{figure}}
+\setcounter{table}{0}\setcounter{figure}{0}
+
+\section{DSGE estimation}\label{app:dsge}
+
+\subsection{Main departures from Basal et al.\ (2016)}
+
+\begin{itemize}
+\item \textbf{Sample.} 2005Q2 to 2026Q2 (85 quarters) instead of 2005Q2 to 2014Q4 (39).
+\item \textbf{Observables.} 20 instead of 24. The sovereign spread and sectoral value added are not publicly available, and total real exports replace two export-volume series.
+\item \textbf{One risk-premium shock instead of two.} Country-risk and exchange-rate shocks enter the premium additively and cannot be told apart without the spread.
+\item \textbf{Policy rate.} The Treasury-bill yield replaces the 30-day rate on BCU bills, and the US policy rate replaces LIBOR.
+\item \textbf{Measurement error.} Calibrated at 10\% of each domestic observable's sample variance.
+\item \textbf{Mark-up shocks.} They multiply real marginal cost, so their standard deviations are not comparable with the original.
+\item \textbf{Premium elasticity.} An initial estimation used a prior mean of 0.5 for $\psi_1$, 100 times the original 0.005, and implied that prices fell after a depreciation. All results here use the original prior.
+\end{itemize}
+
+\subsection{Convergence}\label{app:convergence}
+
+We find the posterior mode numerically and then run random-walk Metropolis--Hastings with two chains.
+The Basal et al.\ variants use three stages (100,000, 150,000, and 150,000 draws per chain), each with a proposal covariance taken from the one before; the first stage is burn-in.
+Convergence is assessed with the potential scale reduction factor (PSRF) and its multivariate version \citep[MPSRF;][]{brooks1998}, with a threshold of 1.1.
+
+Every parameter passes the univariate test, but the MPSRF is \V{mpsrf-taylor} for the baseline and \V{mpsrf-splice} for the spliced-rate variant (Table~\ref{tab:convergence}).
+The smallest effective sample size in the baseline is \V{ess-taylor}.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Convergence diagnostics}\label{tab:convergence}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\input{generated/tab_convergence}
+\begin{notes}
+Acceptance rates are for the last stage, by chain. ESS is the effective sample size of the slowest-mixing parameter, in stored draws (every tenth), summed over chains. Stage shift is the largest change in a chain mean between stages 2 and 3, in posterior standard deviations. MDD is the marginal data density (Laplace approximation and modified harmonic mean); it is comparable only between the Taylor baseline and the McCallum variant, which share the same data.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+Slow mixing is not the whole explanation.
+Figure~\ref{fig:posterior} shows that the baseline posterior has two modes for the price stickiness of exported home goods ($\theta_{H^*}$, near 0.3 and above 0.9), and that the standard deviations of the two productivity shocks are also bimodal.
+The posterior mean of $\theta_{H^*}$ (\V{thetaHs-mean}) falls between the modes, in a region with little posterior mass, and should not be read as an estimate.
+The mode reported by \citet{basal2016}, 0.26, is close to the lower one.
+Two chains are too few to weigh the modes reliably.
+
+With those caveats, the data favour the Taylor rule over the McCallum rule: the log marginal data density is higher by \V{mdd-laplace} (Laplace) or \V{mdd-mhm} (harmonic mean).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_prior_posterior}
+\caption{Prior and posterior distributions, Taylor-rule baseline}\label{fig:posterior}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Dashed lines: prior. Histograms: posterior draws. Vertical orange lines: posterior mode. Panel titles use the code names listed in Table~\ref{tab:parameters}; \texttt{stderr} panels are shock standard deviations.
+\end{minipage}
+\end{figure}
+
+\subsection{Parameter estimates}
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Prior and posterior, Taylor-rule baseline}\label{tab:parameters}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\input{generated/tab_parameters}
+\begin{notes}
+HPD: highest posterior density interval. The posterior of $\theta_{H^*}$ is bimodal (see text). Basal et al.\ modes are for their Taylor-rule variant.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+Table~\ref{tab:me} re-estimates the mode with half and double the measurement-error variance.
+The 12-month price response to a tightening stays between \V{me-min}\% and \V{me-max}\%.
+The data prefer the largest variance tried, which argues for estimating these variances in future work.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Sensitivity to measurement error (posterior mode)}\label{tab:me}
+\small
+\input{generated/tab_measurement_error}
+\begin{notes}
+Taylor-rule baseline. ``Share of variance'' is the measurement-error variance as a share of each domestic observable's sample variance. FX columns show the cumulative depreciation (\%) after a one-standard-deviation risk-premium shock.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_dsge_grid}
+\caption{DSGE impulse responses, Taylor-rule baseline}\label{fig:dsge}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Posterior means with 90\% HPD bands. One-standard-deviation shocks; percent, quarterly rates.
+\end{minipage}
+\end{figure}
+
+\clearpage
+\section{SVAR and local projections: additional results}\label{app:svar}
+\setcounter{table}{0}\setcounter{figure}{0}
+
+Table~\ref{tab:signs} lists the sign restrictions next to the impact responses of our estimated Gal\'i--Monacelli model.
+The restrictions follow the textbook version of that model.
+The estimated version contradicts \V{gm-disagree} of the \V{gm-total}, so the restrictions rest on theory rather than on that estimate.
+
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Sign restrictions and estimated Gal\'i--Monacelli impact responses}\label{tab:signs}
+\small
+\input{generated/tab_signs}
+\begin{notes}
+Imposed sign, with the posterior-mean impact response of the estimated Gal\'i--Monacelli model in parentheses (\%). Blank cells are unrestricted. $^\dagger$ The estimated response has the opposite sign. An increase in UYU/USD is a depreciation.
+\end{notes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_rate_paths}
+\caption{Path of the interest rate after a monetary shock}\label{fig:rates}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Panel (a): median and 68\% band. Panel (b): posterior mean, divided by its impact value.
+\end{minipage}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_svar_grid}
+\caption{SVAR impulse responses, sign restrictions}\label{fig:svar}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} Medians with 68\% (dark) and 90\% (light) bootstrap bands. Rows are shocks and columns are responses.
+\end{minipage}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_states}
+\caption{CPI response to a 1\% observed exchange-rate change, by state}\label{fig:states}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{Notes:} OLS local projections with 68\% Newey--West bands. See Table~\ref{tab:states}.
+\end{minipage}
+\end{figure}
+
+\end{document}

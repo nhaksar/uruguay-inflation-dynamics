@@ -31,3 +31,10 @@ output/dsge/.estimated
 # Thinned MCMC draws (18-20 MB per chain) and Octave run logs; `make dsge` regenerates both
 output/dsge/**/draws_chain*.csv
 output/dsge/**/*.log
+
+# LaTeX build files
+report/paper/*.aux
+report/paper/*.log
+report/paper/*.out
+report/paper/*.fls
+report/paper/*.fdb_latexmk

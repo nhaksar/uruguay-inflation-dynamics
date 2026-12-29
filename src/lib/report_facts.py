@@ -10,21 +10,33 @@ RATE_NORMALISED = "rate +1 pp on impact"
 
 
 def monetary_facts(months: int = 12) -> dict:
-    """CPI level response (%) to a policy rate 1 pp higher, for every estimate normalised that way."""
-    rows = {}
+    """CPI level response (%) to a policy rate 1 pp higher: estimates whose identification or model imposes a falling
+    price level ("restricted"), and recursive (Cholesky) estimates that leave its sign free ("recursive")."""
+    restricted = {}
     for tag, label in (("basal_taylor", "the Basal et al. DSGE"), ("gm", "Galí-Monacelli")):
         mt = pd.read_csv(DSGE / tag / "monetary_transmission.csv")
         r = mt[(mt.response == "cpi_level_pct") & (mt.months == months)].iloc[0]
         if mt.normalisation.iloc[0] == RATE_NORMALISED:
-            rows[label] = (r["median"], r.p16, r.p84)
-    for tag, label in (("baseline", "the call-rate SVAR"), ("tbill_rate", "the T-bill SVAR")):
-        irf = pd.read_csv(SVAR / tag / "irf_sign.csv")
-        r = irf[(irf.shock == "monetary") & (irf.variable == "cpi") & (irf.horizon == months)].iloc[0]
-        rows[label] = (r["median"], r.p16, r.p84)
+            restricted[label] = (r["median"], r.p16, r.p84)
+    for tag, label in (("baseline", "the call-rate SVAR"), ("tbill_rate", "the T-bill SVAR"),
+                       ("dummies_2008q4", "the call-rate SVAR with 2008Q4 dummies")):
+        r = svar_irf(tag, "sign", "monetary", "cpi", months)
+        restricted[label] = (r["median"], r.p16, r.p84)
     r = lp_row("cpi", "monetary_sign_iv", months)
-    rows["local projections"] = (r.coef, r.coef - r.se, r.coef + r.se)
+    restricted["local projections"] = (r.coef, r.coef - r.se, r.coef + r.se)
+    chol = svar_irf("baseline", "chol", "chol_rate", "cpi", months)
+    chol_activity = svar_irf("baseline", "chol", "chol_rate", "activity", 6)
+    lp_chol = lp_row("cpi", "monetary_chol_iv", months)
     gm = pd.read_csv(DSGE / "gm" / "monetary_transmission.csv").normalisation.iloc[0]
-    return {"cpi": rows, "gm_normalisation": gm, "gm_comparable": gm == RATE_NORMALISED}
+    return {"cpi": restricted, "gm_normalisation": gm, "gm_comparable": gm == RATE_NORMALISED,
+            "recursive": {"svar": (chol["median"], chol.p16, chol.p84),
+                          "svar_activity_6m": (chol_activity["median"], chol_activity.p16, chol_activity.p84),
+                          "lp": (lp_chol.coef, lp_chol.coef - lp_chol.se, lp_chol.coef + lp_chol.se)}}
+
+
+def svar_irf(tag: str, identification: str, shock: str, variable: str, months: int) -> pd.Series:
+    irf = pd.read_csv(SVAR / tag / f"irf_{identification}.csv")
+    return irf[(irf.shock == shock) & (irf.variable == variable) & (irf.horizon == months)].iloc[0]
 
 
 def shock_path(tag: str, shock: str = "e_zeta") -> pd.DataFrame:

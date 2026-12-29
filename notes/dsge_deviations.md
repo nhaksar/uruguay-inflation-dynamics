@@ -48,6 +48,7 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
 25. **Export shares come from data:** Co exports/GDP = 0.0278 and CL exports/GDP = 0.0464, both 2016–2025 means of goods exports over nominal GDP in USD. The paper's s_Co = 0.03 and s_CL = 0.07 are value-added shares. With s_CL = 0.07 as gross CL supply, CL exports were only 0.4% of model GDP.
 26. **φ_m (interest elasticity of money demand, Taylor variant) is fixed at the paper's estimate of 0.30.** Annex D gives no prior for it.
 27. **Steady-state net foreign assets are large and positive.** With tb = 0, net foreign assets must finance profit remittances, so rer·b\* = remittances/(1/β − 1) ≈ 11 quarters of model GDP. Only deviations from this level enter the premium.
+    Because the premium responds to the *percentage* deviation of rer·b\* (item 13), and the stock is large, that deviation is close to the percentage change in rer itself: a depreciation raises the peso value of the assets and lowers the premium at once. Uruguay is a net debtor, so in the data the valuation effect has the opposite sign. See item 30.
 
 ## Estimation
 
@@ -69,6 +70,16 @@ Model file: `dynare/basal/basal.mod`. Extraction of the paper: `notes/basal2016_
       Brooks–Gelman PSRF and MPSRF on the kept draws are computed in `src/06_dsge_export.py` and reported as pass or fail at 1.1.
     - The Taylor baseline's stage 2 was run with Dynare's `mh_recover` after an interruption rather than through `split_chain.m`/`merge_chains.m`.
       Both routes continue each chain from its last stored draw with the same proposal, so the draws are statistically equivalent.
+
+## Priors
+
+30. **ψ1 (debt elasticity of the premium): the prior is now the paper's inverse gamma with mean 0.005 (Annex D).**
+    The first estimation used mean 0.5, a departure that was never logged and for which we found no reason.
+    Its posterior means were 0.32 (Taylor), 0.19 (McCallum) and 0.23 (spliced rate); together with item 27 they made the premium fall as soon as the peso depreciated, so the risk-premium shock depreciated the peso for one quarter and the CPI fell.
+    `dynare/premium_counterfactuals.m` re-solved each variant at that posterior mean with ψ1 = 0.01 and restored a depreciation lasting about a year; α_πS = 0 or θF = 0.73 did not.
+    All three Basal variants were then re-estimated with the paper's prior (burn-in and stage-3 proposal scales fixed beforehand).
+    Posterior means are now 0.030 (Taylor), 0.015 (McCallum) and 0.017 (spliced rate), against the paper's mode of 0.01.
+    In the Taylor and spliced-rate variants the CPI now rises after a risk-premium shock, but most of the depreciation still unwinds within a year; in the McCallum variant the peso is stronger than before the shock from the third quarter and the CPI falls, and ψ1 = 0.01 does not change that (report section 4; `output/dsge/<variant>/premium_counterfactuals.csv`).
 
 ## Galí–Monacelli benchmark (`dynare/gm/gm.mod`)
 

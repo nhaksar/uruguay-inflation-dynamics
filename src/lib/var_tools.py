@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,6 +19,7 @@ class VarFit:
     n_foreign: int
     names: list[str]
     index: pd.Index
+    exog: np.ndarray | None = None  # extra deterministic columns (e.g. impulse dummies), one row per data row
 
 
 def lag_matrix(data: np.ndarray, lags: int) -> np.ndarray:
@@ -31,13 +33,16 @@ def deterministic_terms(length: int, trend: bool) -> np.ndarray:
     return np.column_stack(columns)
 
 
-def fit_block_var(frame: pd.DataFrame, lags: int, n_foreign: int, trend: bool = True) -> VarFit:
-    """OLS equation by equation; foreign equations exclude domestic lags (block exogeneity)."""
+def fit_block_var(frame: pd.DataFrame, lags: int, n_foreign: int, trend: bool = True,
+                  exog: np.ndarray | None = None) -> VarFit:
+    """OLS equation by equation; foreign equations exclude domestic lags (block exogeneity).
+
+    `exog` adds deterministic columns (one row per row of `frame`) to every equation."""
     data = frame.to_numpy(dtype=float)
     n = data.shape[1]
     y = data[lags:]
     x_lags = lag_matrix(data, lags)
-    det = deterministic_terms(len(y), trend)
+    det = estimation_deterministics(len(data), lags, trend, exog)
     coefs = np.zeros((n, n * lags))
     det_coefs = np.zeros((n, det.shape[1]))
     residuals = np.zeros_like(y)
@@ -51,7 +56,17 @@ def fit_block_var(frame: pd.DataFrame, lags: int, n_foreign: int, trend: bool = 
         residuals[:, eq] = y[:, eq] - regressors @ beta
     dof = len(y) - (n * lags + det.shape[1])
     sigma = residuals.T @ residuals / dof
-    return VarFit(coefs, det_coefs, sigma, residuals, lags, n_foreign, list(frame.columns), frame.index[lags:])
+    return VarFit(coefs, det_coefs, sigma, residuals, lags, n_foreign, list(frame.columns), frame.index[lags:], exog)
+
+
+def estimation_deterministics(n_rows: int, lags: int, trend: bool, exog: np.ndarray | None) -> np.ndarray:
+    """Constant, optional trend and optional extra columns for the rows after the first `lags`."""
+    det = deterministic_terms(n_rows - lags, trend)
+    if exog is None:
+        return det
+    if len(exog) != n_rows:
+        raise ValueError(f"exog has {len(exog)} rows but the data have {n_rows}")
+    return np.column_stack([det, exog[lags:]])
 
 
 def information_criteria(frame: pd.DataFrame, max_lags: int, n_foreign: int, trend: bool = True) -> pd.DataFrame:
@@ -101,18 +116,22 @@ def match_signs(irf: np.ndarray, restrictions: dict[str, dict[str, int]], names:
                 horizons: int) -> list[tuple[int, int]] | None:
     """Assign each restricted shock to a distinct domestic column (possibly sign-flipped) meeting its signs.
 
-    Returns [(column, flip), ...] in the order of `restrictions`, or None if no assignment exists."""
+    Returns [(column, flip), ...] in the order of `restrictions`, or None if no assignment exists.
+    Searches every column permutation (in lexicographic order) because a greedy match can hand an
+    early shock the only column that a later shock fits."""
     domestic = range(n_foreign, irf.shape[2])
-    assignment: list[tuple[int, int]] = []
-    for signs in restrictions.values():
-        used = {col for col, _ in assignment}
-        found = next(((col, flip) for col in domestic if col not in used for flip in (1, -1)
-                      if all(np.all(flip * irf[:horizons + 1, names.index(var), col] * sign >= 0)
-                             for var, sign in signs.items())), None)
-        if found is None:
-            return None
-        assignment.append(found)
-    return assignment
+
+    def flip_that_fits(signs: dict[str, int], col: int) -> int | None:
+        return next((flip for flip in (1, -1)
+                     if all(np.all(flip * irf[:horizons + 1, names.index(var), col] * sign >= 0)
+                            for var, sign in signs.items())), None)
+
+    fits = [{col: flip_that_fits(signs, col) for col in domestic} for signs in restrictions.values()]
+    for columns in itertools.permutations(domestic, len(fits)):
+        flips = [shock_fits[col] for shock_fits, col in zip(fits, columns)]
+        if all(flip is not None for flip in flips):
+            return list(zip(columns, flips))
+    return None
 
 
 def fevd(irf: np.ndarray) -> np.ndarray:
@@ -126,7 +145,7 @@ def bootstrap_samples(fit: VarFit, frame: pd.DataFrame, draws: int, rng: np.rand
     """Residual bootstrap (with initial conditions held at the data) yielding re-estimated VarFits."""
     data = frame.to_numpy(dtype=float)
     n, p = data.shape[1], fit.lags
-    det = deterministic_terms(len(fit.residuals), trend)
+    det = estimation_deterministics(len(data), p, trend, fit.exog)
     for _ in range(draws):
         picks = rng.integers(0, len(fit.residuals), len(fit.residuals))
         shocks = fit.residuals[picks]
@@ -134,4 +153,4 @@ def bootstrap_samples(fit: VarFit, frame: pd.DataFrame, draws: int, rng: np.rand
         for t in range(p, len(data)):
             lagged = np.concatenate([sim[t - j - 1] for j in range(p)])
             sim[t] = fit.coefs @ lagged + fit.deterministic @ det[t - p] + shocks[t - p]
-        yield fit_block_var(pd.DataFrame(sim, index=frame.index, columns=frame.columns), p, fit.n_foreign, trend)
+        yield fit_block_var(pd.DataFrame(sim, index=frame.index, columns=frame.columns), p, fit.n_foreign, trend, fit.exog)

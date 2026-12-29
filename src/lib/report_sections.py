@@ -3,30 +3,49 @@ Every comparative word (larger, overlap, above) is decided from the numbers pass
 
 from __future__ import annotations
 
+from .report_passthrough import WEAK_F, svar_lp_paragraph
+from .report_robustness import counterfactual_paragraph
+
+STABLE_SHARE = 0.9
+
 
 def basal_pt_bullet(f: dict) -> str:
     pt = f["dsge_ptdf"]
-    if (pt.loc[[6, 12, 24], "depreciated_share"] >= 0.5).all():
+    if (pt.loc[[6, 12, 24], "depreciated_share"] >= STABLE_SHARE).all():
         return (f"- The Basal et al. DSGE gives {pt.at[6, 'median']:.2f}, {pt.at[12, 'median']:.2f} and "
                 f"{pt.at[24, 'median']:.2f}.")
-    return (f"- The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by "
-            f"{100 * pt.at[3, 'fx_median']:.1f}% on impact, but the peso is stronger than before the shock within a year "
-            f"(in {100 * (1 - pt.at[12, 'depreciated_share']):.0f}% of draws at 12 months) and the CPI falls throughout "
-            f"({100 * pt.at[12, 'cpi_median']:+.2f}% at 12 months); section 4 discusses why.")
+    # a ratio is only meaningful while the peso is still weaker than before the shock in nearly every draw
+    lasting = [m for m in (3, 6, 12, 24) if pt.at[m, "depreciated_share"] >= STABLE_SHARE]
+    cpi_verb = "rises" if pt.at[12, "cpi_median"] > 0 else "falls"
+    short = (f"{pt.at[lasting[-1], 'median']:.2f} at {lasting[-1]} months (68% band {pt.at[lasting[-1], 'p16']:.2f} to "
+             f"{pt.at[lasting[-1], 'p84']:.2f})" if lasting else "no ratio at any horizon")
+    return (f"- The Basal et al. DSGE gives {short}, but nothing comparable later: its risk-premium shock depreciates "
+            f"the peso by {100 * pt.at[3, 'fx_median']:.1f}% on impact and the depreciation then unwinds (the peso is "
+            f"still weaker than before the shock in {100 * pt.at[12, 'depreciated_share']:.0f}% of draws at 12 months and "
+            f"{100 * pt.at[24, 'depreciated_share']:.0f}% at 24), while the CPI {cpi_verb} "
+            f"({100 * pt.at[12, 'cpi_median']:+.2f}% at 12 months)."
+            " Section 4 explains how the prior on the premium's debt elasticity ψ1 shaped this and why the McCallum "
+            "variant differs.")
 
 
 def monetary_bullet(m: dict) -> str:
-    cpi = m["cpi"]
+    cpi, rec = m["cpi"], m["recursive"]
     lo, hi = min(cpi, key=lambda k: cpi[k][0]), max(cpi, key=lambda k: cpi[k][0])
     width = {k: v[2] - v[1] for k, v in cpi.items()}
     widest = max(width, key=width.get)
-    direction = ("lowers the price level after 12 months in every estimate normalised that way"
-                 if all(v[0] < 0 for v in cpi.values()) else "has mixed effects on the price level after 12 months")
-    return (f"- A policy rate 1 pp higher {direction}, "
-            f"from {cpi[hi][0]:.2f}% ({hi}) to {cpi[lo][0]:.2f}% ({lo}); the least precise is {widest} "
-            f"(68% band {cpi[widest][1]:.2f} to {cpi[widest][2]:.2f})."
-            + ("" if m["gm_comparable"] else
-               " Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact."))
+    verb = "lowers" if all(v[0] < 0 for v in cpi.values()) else "has mixed effects on"
+    activity = rec["svar_activity_6m"][0]
+    restricted = (f"- A policy rate 1 pp higher {verb} the price level after 12 months in the sign-identified and DSGE "
+                  f"estimates, from {cpi[hi][0]:.2f}% ({hi}) to {cpi[lo][0]:.2f}% ({lo}); the least precise "
+                  f"is {widest} (68% band {cpi[widest][1]:.2f} to {cpi[widest][2]:.2f}).")
+    recursive = (f"  The recursive (Cholesky) SVAR, which leaves the sign free, gives {rec['svar'][0]:.2f}% (68% band "
+                 f"{rec['svar'][1]:.3f} to {rec['svar'][2]:.3f}) with activity {'rising' if activity > 0 else 'falling'} "
+                 f"{abs(activity):.2f}% at 6 months, and the LP-IV on that shock gives {rec['lp'][0]:.2f}%.")
+    built_in = ("  The sign restrictions impose a falling CPI on impact and in the next month, and the sign-identified LP-IV "
+                "uses the same shocks, so the agreement among the larger estimates is partly built in."
+                + ("" if m["gm_comparable"] else
+                   "\n  Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact."))
+    return "\n".join([restricted, recursive, built_in])
 
 
 def disagreement_section(f: dict) -> list[str]:
@@ -35,41 +54,18 @@ def disagreement_section(f: dict) -> list[str]:
 
 
 def pass_through_paragraphs(f: dict) -> list[str]:
-    svar, lp, gm = f["svar_ptdf"], f["lp_ptdf"], f["gm_ptdf"]
-    lp_band = {h: (r.coef - r.se, r.coef + r.se) for h, r in lp.items()}
-    apart = [h for h in (6, 12, 24) if svar.at[h, "p16"] > lp_band[h][1] or svar.at[h, "p84"] < lp_band[h][0]]
-    overlap = ("The 68% bands do not overlap at " + ", ".join(f"{h}" for h in apart) + " months, so the gap is not sampling noise."
-               if apart else "The 68% bands overlap at every horizon, so the gap may be sampling noise.")
+    gm = f["gm_ptdf"]
     gm_trend = "falls" if gm.at[24, "median"] < gm.at[6, "median"] else "rises"
-    path, params, paper = f["basal_rp_path"], f["basal_params"], f["paper_params"]
-    return [
-        f"**Pass-through: SVAR versus local projections.** At 24 months the SVAR gives {svar.at[24, 'median']:.2f} and LP-IV "
-        f"{lp[24].coef:.2f}. {overlap}",
-        "Two differences matter.",
-        f"The SVAR ratio divides by the model-implied exchange-rate path, which fades (to {svar.at[24, 'fx_median']:.2f} of the "
-        f"impact move at 24 months), so the ratio rises faster than the price response does; the LP-IV ratio scales the CPI "
-        "change by the exchange-rate change that the instrument predicts at each horizon.",
-        f"The SVAR also extrapolates both paths with {f['svar_meta']['lag_choice']['aic']} lags of monthly dynamics, whereas each LP horizon is estimated "
-        "directly; a VAR with short lags in levels can overstate long-horizon persistence.",
+    return svar_lp_paragraph(f) + [
+        f"**Galí-Monacelli fails as a benchmark.** Its pass-through {gm_trend} from {gm.at[6, 'median']:.2f} at 6 months to "
+        f"{gm.at[24, 'median']:.2f} at 24 months and stays near the calibrated import share of the CPI "
+        f"(α = {f['gm_alpha']:.2f}), because import prices adjust fully on impact by construction: the number is "
+        "calibration, not estimation.",
+        f"Its estimated monetary shock lowers the policy rate on impact, and its impact responses contradict "
+        f"{f['gm_signs']['disagree']} of the {f['gm_signs']['total']} signs the SVAR imposes (section 2.2).",
+        "We keep it in the tables for transparency but draw no conclusions from it.",
         "",
-        f"**Galí-Monacelli.** Its pass-through {gm_trend} from {gm.at[6, 'median']:.2f} at 6 months to {gm.at[24, 'median']:.2f} "
-        "at 24 months: import prices adjust fully on impact by construction, so the CPI response is set by the import share "
-        "of the basket, and the ratio drifts as the peso's depreciation unwinds.",
-        "",
-        f"**Basal et al.** In the estimated model a risk-premium shock depreciates the peso by {path.at[0, 'cum_piS']:.1f}% in "
-        f"the impact quarter, but imported-goods prices move {path.at[0, 'cum_piF']:+.2f}% and the peso is "
-        f"{'back below' if path.at[1, 'cum_piS'] < 0 else 'still above'} its starting level by the second quarter "
-        f"({path.at[1, 'cum_piS']:+.1f}% cumulative).",
-        f"Import prices are set by forward-looking Calvo firms, and the posterior makes them very sticky "
-        f"(θF = {params.at['thetaF', 'post_mean']:.3f}, against {paper['thetaF']:.2f} in the paper), so the expected reversal "
-        "of the peso can outweigh the impact depreciation; the policy rate also rises on impact "
-        f"(response to depreciation α_πS = {params.at['alphaPiS', 'post_mean']:.2f}).",
-        "We have not established whether this reflects the data or our implementation (the merged risk-premium shock and the "
-        "missing spread observable are the main suspects, `notes/dsge_deviations.md` items 4 and 22).",
-        "It is the main open question about the DSGE results, and it is why the comparison table reports no Basal pass-through "
-        "at 6 to 24 months.",
-        "",
-    ]
+    ] + counterfactual_paragraph(f)
 
 
 def monetary_paragraph(f: dict) -> list[str]:
@@ -77,8 +73,15 @@ def monetary_paragraph(f: dict) -> list[str]:
     call, tbill = cpi["the call-rate SVAR"], cpi["the T-bill SVAR"]
     size = "larger" if tbill[0] < call[0] else "smaller"
     precision = "less" if tbill[2] - tbill[1] > call[2] - call[1] else "more"
+    recursive, dummies = f["monetary"]["recursive"]["svar"], cpi["the call-rate SVAR with 2008Q4 dummies"]
     return [
-        f"**Monetary transmission.** The call rate was not the policy instrument before September 2007 or between July 2013 "
+        f"**Monetary transmission.** Identification drives the size of the price response: on the same data and lags, the "
+        f"sign-restricted call-rate SVAR gives {call[0]:.2f}% at 12 months and the recursive one {recursive[0]:.2f}%.",
+        "Only the recursive estimates leave the sign of the price response free, and they show a response close to zero "
+        "with activity rising at first, a pattern often seen in recursively identified monetary VARs.",
+        f"Within the sign-restricted SVAR, 2008Q4 matters: with impulse dummies for those months the response is "
+        f"{dummies[0]:.2f}% against {call[0]:.2f}%.",
+        f"The call rate was not the policy instrument before September 2007 or between July 2013 "
         f"and August 2020, when it ranged from {f['call_min']:.1f}% to {f['call_max']:.1f}%, so shocks identified from it "
         "probably mix policy with money-market noise.",
         f"Replacing it with the T-bill yield gives a {size} 12-month price response ({tbill[0]:.2f}% against {call[0]:.2f}%) "
@@ -104,39 +107,34 @@ def variance_paragraph(f: dict) -> list[str]:
     ]
 
 
-def expectations_section(f: dict) -> list[str]:
-    gap = f["exp_gap_mean"]
-    return [
-        "## 5. The role of expectations",
-        "",
-        f"Analysts' expectations move with the shocks that move inflation: {f['exp_rp'].coef:+.2f} pp at 6 months after a 1% "
-        f"risk-premium depreciation (s.e. {f['exp_rp'].se:.2f}) and {f['exp_mon'].coef:+.2f} pp at 12 months after a 1 pp "
-        f"call-rate rise (s.e. {f['exp_mon'].se:.2f}); local projections, table data in `output/lp/lp_responses.csv`.",
-        f"On average (2005-2025) expectations were {abs(gap):.1f} pp {'above' if gap > 0 else 'below'} the inflation outturn "
-        "12 months later, so analysts did not systematically overpredict inflation.",
-        "The credibility literature in `notes/literature.md` (Cuitiño, Medina and Zacheo 2021; Carballo 2024) measures "
-        "credibility against the target range, which this report does not compute.",
-        "The Basal et al. DSGE has rational expectations and no expectations observable, so it cannot speak to this channel; "
-        "adding the survey as an observable is the natural extension.",
-        "",
-    ]
+def weak_iv_bullet(first_stage: dict[int, float]) -> str:
+    weak = [m for m, value in first_stage.items() if value < WEAK_F]
+    if not weak:
+        return "- The LP-IV first stages are strong at every reported horizon (effective F above 10)."
+    return (f"- The LP-IV pass-through instrument is weak at {' and '.join(str(m) for m in weak)} months (effective F "
+            f"below {WEAK_F:.0f}); the Anderson-Rubin sets in section 4 are the intervals to use there.")
 
 
 def limitations_section(f: dict) -> list[str]:
     basal = [s["convergence"] for tag, s in f["dsge_summary"].items() if tag.startswith("basal")]
     lowest_ess = min(c["min_ess"] for c in basal)
+    failed = [s["label"] for tag, s in f["dsge_summary"].items() if tag.startswith("basal") and not s["convergence"]["passed"]]
+    failed_note = f"the multivariate test fails on the kept draws for {'; '.join(failed)}; " if failed else ""
     return [
         "## 6. Limitations",
         "",
         "- One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.",
         "- Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.",
         "- No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.",
-        "- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections (section 4).",
-        "- The Basal et al. chains mix slowly (section 2.1): " f"the burn-in was widened after the planned one failed the multivariate test, and the smallest effective sample size is {lowest_ess:.0f} stored draws.",
+        "- Even with the paper's ψ1 prior, the Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI still falls, for a reason we have not established (section 4).",
+        f"- The Basal et al. chains mix slowly (section 2.1): {failed_note}the smallest effective sample size is {lowest_ess:.0f} stored draws.",
         "- Seasonal adjustment uses STL rather than X-13.",
         f"- Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation {f['gfcf_corr']:.2f}), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.",
         "- Sign-restricted SVAR bands mix sampling and rotation uncertainty, and the median response across draws is not the response of any single model.",
+        "- The sign restrictions fix the direction of the CPI response for two months after monetary and risk-premium shocks, and the sign-identified LP-IV estimates use those shocks; only the recursive estimates leave it free (section 4).",
         "- LP standard errors are Newey-West HAC with roughly 230 monthly observations; overlapping long-horizon projections make them less reliable than their width suggests.",
+        weak_iv_bullet(f["pt_first_stage"]),
+        "- DSGE measurement errors are calibrated at 10% of each observable's variance, and the data prefer more than that (section 2.1); estimating them is the natural next step.",
         "- Argentina's official CPI for 2007-2015 understates inflation; it enters only through the partner price index.",
         "",
     ]

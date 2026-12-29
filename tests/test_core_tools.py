@@ -7,8 +7,8 @@ import pytest
 from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
 from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
-from lib.lp_tools import iv_hac
-from lib.var_tools import companion_irf, fevd, fit_block_var, match_signs
+from lib.lp_tools import anderson_rubin_set, iv_hac, projection
+from lib.var_tools import bootstrap_samples, companion_irf, fevd, fit_block_var, match_signs
 
 
 @pytest.mark.parametrize("label, expected", [
@@ -59,11 +59,42 @@ def test_block_var_should_exclude_domestic_lags_from_foreign_equations():
     assert np.all(fit.coefs[0, domestic_cols] == 0)
 
 
+def test_block_var_should_fit_an_impulse_dummy_month_exactly():
+    rng = np.random.default_rng(5)
+    frame = pd.DataFrame(rng.standard_normal((120, 2)).cumsum(axis=0), columns=["f", "d"])
+    frame.iloc[60, 1] += 25.0  # one-month outlier
+    dummy = np.zeros((120, 1))
+    dummy[60] = 1.0
+    fit = fit_block_var(frame, lags=2, n_foreign=1, exog=dummy)
+    assert fit.residuals[60 - 2] == pytest.approx(np.zeros(2), abs=1e-9)
+
+
+def test_bootstrap_should_keep_impulse_dummies_in_every_refit():
+    rng = np.random.default_rng(6)
+    frame = pd.DataFrame(rng.standard_normal((120, 2)).cumsum(axis=0), columns=["f", "d"])
+    dummy = np.zeros((120, 1))
+    dummy[60] = 1.0
+    fit = fit_block_var(frame, lags=2, n_foreign=1, exog=dummy)
+    refit = next(bootstrap_samples(fit, frame, 1, rng))
+    assert refit.residuals[60 - 2] == pytest.approx(np.zeros(2), abs=1e-9)
+
+
 def test_match_signs_should_flip_columns_to_meet_restrictions():
     irf = np.zeros((2, 2, 2))
     irf[:, :, 1] = [[-1.0, -2.0], [-1.0, -2.0]]  # column 1: both variables negative
     assignment = match_signs(irf, {"shock": {"a": 1, "b": 1}}, ["a", "b"], n_foreign=1, horizons=1)
     assert assignment == [(1, -1)]
+
+
+def test_match_signs_should_find_an_assignment_when_the_first_fitting_column_is_needed_later():
+    # column 0 fits both shocks, column 1 fits only "first"; a greedy match gives column 0 to
+    # "first" and then finds nothing for "second", although first=1, second=0 is admissible
+    irf = np.zeros((1, 2, 2))
+    irf[0, :, 0] = [1.0, 1.0]
+    irf[0, :, 1] = [1.0, -1.0]
+    restrictions = {"first": {"a": 1}, "second": {"a": 1, "b": 1}}
+    assignment = match_signs(irf, restrictions, ["a", "b"], n_foreign=0, horizons=0)
+    assert assignment == [(1, 1), (0, 1)]
 
 
 def test_drop_burn_in_should_keep_only_stage_two_draws_of_a_two_stage_chain():
@@ -106,6 +137,43 @@ def test_iv_should_reduce_to_ols_when_instruments_equal_regressors():
     y = x @ np.array([2.0, 1.0]) + rng.standard_normal(300)
     beta, _ = iv_hac(y, x, x, lags=2)
     assert beta == pytest.approx(np.linalg.lstsq(x, y, rcond=None)[0])
+
+
+def _iv_inputs(instrument_strength: float, seed: int):
+    rng = np.random.default_rng(seed)
+    n = 400
+    shock = rng.standard_normal(n)
+    regressor = instrument_strength * shock + rng.standard_normal(n)
+    outcome = pd.Series(np.cumsum(0.5 * regressor + rng.standard_normal(n)))
+    controls = pd.DataFrame({"c": rng.standard_normal(n)})
+    return outcome, pd.DataFrame({"x": regressor}), pd.DataFrame({"x": shock}), controls
+
+
+def test_projection_should_report_a_large_first_stage_f_for_a_strong_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=1.0, seed=7)
+    assert projection(outcome, 0, regressor, instrument, controls)["first_stage_f"] > 50
+
+
+def test_projection_should_report_a_small_first_stage_f_for_an_irrelevant_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=0.0, seed=8)
+    assert projection(outcome, 0, regressor, instrument, controls)["first_stage_f"] < 10
+
+
+def test_projection_should_not_report_a_first_stage_for_ols():
+    outcome, regressor, _, controls = _iv_inputs(instrument_strength=1.0, seed=9)
+    assert np.isnan(projection(outcome, 0, regressor, None, controls)["first_stage_f"])
+
+
+def test_anderson_rubin_set_should_cover_the_true_effect_with_a_strong_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=1.0, seed=10)
+    result = anderson_rubin_set(outcome, 0, regressor, instrument, controls, np.linspace(-3, 3, 601))
+    assert result["low"] < 0.5 < result["high"] and result["bounded"]
+
+
+def test_anderson_rubin_set_should_be_unbounded_with_an_irrelevant_instrument():
+    outcome, regressor, instrument, controls = _iv_inputs(instrument_strength=0.0, seed=11)
+    result = anderson_rubin_set(outcome, 0, regressor, instrument, controls, np.linspace(-3, 3, 601))
+    assert not result["bounded"]
 
 
 def test_psrf_should_be_near_one_for_chains_from_same_distribution():

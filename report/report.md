@@ -5,19 +5,25 @@ Bands are 68% (16th to 84th percentile, or ±1 HAC standard error for local proj
 
 ## TL;DR
 
-- Exchange-rate pass-through to the CPI is partial and slow: after a risk-premium shock that depreciates the peso, the SVAR puts it at 0.17 at 6 months, 0.36 at 12 months and 0.54 at 24 months.
-  Part of that rise is the depreciation fading rather than prices catching up: the peso's move shrinks to 51% of its 6-month size by 24 months while the CPI response grows by 60%.
-- Local projections give lower pass-through (0.08, 0.11, 0.15) and Galí-Monacelli gives 0.28, 0.25, 0.21; all estimates stay well below one at two years.
-- The Basal et al. DSGE gives no comparable number: its risk-premium shock depreciates the peso by 1.8% on impact, but the peso is stronger than before the shock within a year (in 100% of draws at 12 months) and the CPI falls throughout (-0.36% at 12 months); section 4 discusses why.
-- A policy rate 1 pp higher lowers the price level after 12 months in every estimate normalised that way, from -0.10% (the call-rate SVAR) to -0.28% (the Basal et al. DSGE); the least precise is the T-bill SVAR (68% band -0.63 to -0.09). Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact.
-- Expectations respond: a 1% depreciation driven by a risk-premium shock raises analysts' 12-month-ahead inflation expectations by 0.07 pp after 6 months (s.e. 0.03); a 1 pp rise in the call rate lowers them by 0.09 pp after 12 months (s.e. 0.04).
-- All DSGE variants pass the Brooks-Gelman diagnostics (2 chains each), with a burn-in for the Basal et al. variants widened after the planned one failed the multivariate test (section 2.1).
+- Exchange-rate pass-through to the CPI is partial and slow.
+  After a risk-premium shock that weakens the peso by 1% on impact, the SVAR has the CPI higher by 0.15% at 6 months (68% band 0.09 to 0.22), 0.18% at 12 months (68% band 0.10 to 0.26), 0.23% at 24 months (68% band 0.13 to 0.34).
+  Local projections instrumented with the same shock give pass-through ratios of 0.08, 0.11 and 0.15 (the instrument is weak at 12 and 24 months; the weak-instrument-robust 68% set at 24 months is [0.10, 0.23]).
+  The SVAR's own ratio (0.17, 0.36, 0.54) rises mostly because the depreciation fades to 0.44 of its impact size by 24 months, and the 24-month ratio ranges from 0.46 to 0.58 across specifications (section 4).
+- The Basal et al. DSGE gives 0.09 at 6 months (68% band 0.05 to 0.12), but nothing comparable later: its risk-premium shock depreciates the peso by 2.4% on impact and the depreciation then unwinds (the peso is still weaker than before the shock in 65% of draws at 12 months and 10% at 24), while the CPI rises (+0.17% at 12 months). Section 4 explains how the prior on the premium's debt elasticity ψ1 shaped this and why the McCallum variant differs.
+- A policy rate 1 pp higher lowers the price level after 12 months in the sign-identified and DSGE estimates, from -0.10% (the call-rate SVAR) to -0.36% (the Basal et al. DSGE); the least precise is the call-rate SVAR with 2008Q4 dummies (68% band -0.69 to -0.08).
+  The recursive (Cholesky) SVAR, which leaves the sign free, gives -0.02% (68% band -0.043 to -0.002) with activity rising 0.08% at 6 months, and the LP-IV on that shock gives -0.08%.
+  The sign restrictions impose a falling CPI on impact and in the next month, and the sign-identified LP-IV uses the same shocks, so the agreement among the larger estimates is partly built in.
+  Galí-Monacelli is left out: its estimated monetary shock lowers the rate on impact.
+- Analysts' expectations respond to the shocks: +0.07 pp at 6 months after a 1% risk-premium depreciation (s.e. 0.03) and -0.09 pp at 12 months after a 1 pp call-rate rise (s.e. 0.04).
+  They sat inside the BCU target range in 0% of months under 4-6% (2011-12 to 2012-12), 19% of months under 3-7% (2014-07 to 2022-08) and 65% of months under 3-6% (2022-09 to 2026-11); earlier switch dates could not be sourced (section 5).
+- Galí-Monacelli is not used as evidence: its pass-through (about 0.28) mostly reflects the calibrated import share (0.30), and its estimated monetary shock lowers the policy rate (section 4).
+- **The multivariate Brooks-Gelman test fails for: Basal et al., Taylor rule (baseline), Basal et al., Taylor rule, spliced policy rate** (section 2.1). Every parameter passes the univariate test, but the chains mix slowly, so treat those variants' bands as provisional.
 
 ## 1. Data and regime history
 
 Sample: January 2005 to the latest common month (2026-08 for the SVAR, 2026Q2 for the DSGE); the rate-instrument era from September 2007 is the robustness sample.
 Headline inflation averaged 7.3% a year since 2005 and was 4.9% in October 2026.
-Analysts' 12-month expectations (median) were 4.6% in the latest survey and were 0.3 pp below the inflation outturn 12 months later on average (2005-2025).
+Analysts' 12-month expectations (median) were 4.6% in the latest survey and were 0.3 pp below the inflation outturn 12 months later on average (Newey-West s.e. 0.30; section 5).
 Full inventory, sources, retrieval dates and breaks: `data/README.md`.
 
 | Period             | Regime                                                                         | Instrument   |
@@ -46,56 +52,71 @@ The model follows Annex A of Basal et al. (2016) with the departures listed in `
 Estimation: posterior mode by csminwel, then random-walk Metropolis-Hastings with 2 chains.
 Galí-Monacelli runs one stage of 100,000 draws per chain and drops the first half.
 The Basal et al. variants run three stages per chain (100,000 + 150,000 + 150,000 draws); each later stage restarts from the last draw with the previous stage's draw covariance as the proposal, and the stage-1 draws are burn-in.
-The plan was to keep only stage 3.
-On stage 3 alone every parameter passes the univariate test in every variant, but the multivariate MPSRF fails for Basal et al., Taylor rule (baseline), Basal et al., McCallum rule, Basal et al., Taylor rule, spliced policy rate (last diagnostics column); the smallest effective sample sizes are 106 to 197.
-We therefore widened the burn-in to keep stages 2 and 3 **after seeing that result**; both sets of diagnostics are shown.
-The chains' mean log posteriors agree and the MPSRF rises when the sample is halved, which points to Monte Carlo noise from slow mixing rather than chains in different regions, but the decision was made after the fact.
+In the first estimation (ψ1 prior mean 0.5; section 4) the plan was to keep only stage 3, and the burn-in was widened to keep stages 2 and 3 after the stage-3 draws failed the multivariate test.
+For the re-estimation with the paper's ψ1 prior, the burn-in (keep stages 2 and 3) and the stage-3 proposal scales were fixed before the chains ran, and were not changed after seeing the results.
+**On the kept draws the multivariate test fails for 2 of 3 Basal et al. variants** (Basal et al., Taylor rule (baseline): MPSRF 1.126, min ESS 36; Basal et al., Taylor rule, spliced policy rate: MPSRF 1.194, min ESS 164).
+Their last-stage acceptance rates (0.13 to 0.18) are below the 0.25 the stage-3 scales were tuned for on the first estimation's posterior, so those chains mix more slowly than planned; a longer stage 3 with retuned scales is the remedy and has not been run.
+On stage 3 alone every parameter passes the univariate test in every variant, but the multivariate MPSRF fails for Basal et al., Taylor rule (baseline), Basal et al., McCallum rule, Basal et al., Taylor rule, spliced policy rate (last diagnostics column); the smallest effective sample sizes are 90 to 189.
 
 | Variant                                        | Chains × draws   | Kept per chain   | Last-stage acceptance   | Max PSRF (parameter)   |   MPSRF |   Min ESS | Pass (< 1.1)   | Stage 3 only: max PSRF / MPSRF / min ESS   | Max stage 2→3 shift, s.d. (parameter)   | log MDD (Laplace / MHM)   |
 |:-----------------------------------------------|:-----------------|:-----------------|:------------------------|:-----------------------|--------:|----------:|:---------------|:-------------------------------------------|:----------------------------------------|:--------------------------|
-| Basal et al., Taylor rule (baseline)           | 2 × 400,000      | 300,000          | 0.22 / 0.25             | 1.012 (stderr e_muF)   |   1.062 |       322 | yes            | 1.019 / 1.121 / 182                        | 0.24 (stderr e_ls)                      | 4259.2 / 4259.6           |
-| Basal et al., McCallum rule                    | 2 × 400,000      | 300,000          | 0.19 / 0.30             | 1.007 (etaCD)          |   1.098 |        74 | yes            | 1.038 / 1.218 / 197                        | 0.46 (thetaHs)                          | 4241.3 / 4244.6           |
-| Basal et al., Taylor rule, spliced policy rate | 2 × 400,000      | 300,000          | 0.24 / 0.26             | 1.008 (stderr e_muF)   |   1.049 |       216 | yes            | 1.016 / 1.115 / 106                        | 0.32 (thetaHs)                          | 4258.9 / 4258.9           |
+| Basal et al., Taylor rule (baseline)           | 2 × 400,000      | 300,000          | 0.16 / 0.13             | 1.031 (stderr e_muF)   |   1.126 |        36 | **no**         | 1.048 / 1.252 / 90                         | 0.33 (rho_a)                            | 4256.1 / 4257.5           |
+| Basal et al., McCallum rule                    | 2 × 400,000      | 300,000          | 0.28 / 0.30             | 1.011 (rho_v)          |   1.078 |       136 | yes            | 1.034 / 1.182 / 108                        | 0.42 (thetaW)                           | 4242.4 / 4246.9           |
+| Basal et al., Taylor rule, spliced policy rate | 2 × 400,000      | 300,000          | 0.18 / 0.18             | 1.049 (thetaHs)        |   1.194 |       164 | **no**         | 1.084 / 1.264 / 189                        | 0.40 (stderr e_muF)                     | 4259.1 / 4259.9           |
 | Galí-Monacelli                                 | 2 × 100,000      | 50,000           | 0.44 / 0.44             | 1.019 (phiS)           |   1.058 |       275 | yes            | n/a                                        | n/a                                     | 1622.4 / 1623.0           |
 
 PSRF is the Gelman-Rubin potential scale reduction factor per parameter; MPSRF is the Brooks-Gelman multivariate version. Both should be below 1.1.
 ESS is the effective sample size of the least well-mixed parameter, summed over both chains, in units of the stored draws (every 10th).
 The stage shift is the largest change in a chain's mean between stages 2 and 3, in posterior standard deviations; it catches drift that both chains share, which PSRF cannot see.
-The least settled variant on these measures is Basal et al., McCallum rule (stage shift 0.46 s.d. in `thetaHs`); the lowest ESS is 74 (Basal et al., McCallum rule). At that ESS the Monte Carlo standard error of a posterior mean is about 0.12 posterior standard deviations for the slowest-mixing parameter.
+The least settled variant on these measures is Basal et al., McCallum rule (stage shift 0.42 s.d. in `thetaW`); the lowest ESS is 36 (Basal et al., Taylor rule (baseline)). At that ESS the Monte Carlo standard error of a posterior mean is about 0.17 posterior standard deviations for the slowest-mixing parameter.
 The log marginal data density (MDD) compares the Taylor and McCallum variants on identical data (the splice variant uses a different rate series, so its MDD is not comparable).
+The data favour the Taylor rule: the log MDD differs by 13.8 (Laplace) and 10.6 (modified harmonic mean), far beyond conventional thresholds, although 45% of the sample falls in monetary-aggregates regimes.
+The harmonic-mean estimate rests on chains with an ESS as low as 36, and both variants share the calibrated measurement errors, so we read this as a clear preference rather than a precise Bayes factor.
+
+Measurement errors are calibrated, not estimated (10% of each domestic observable's sample variance).
+Re-finding the Taylor mode with half and double that variance, every search starting from the posterior mean (mode only, no MCMC; `output/dsge/basal_taylor/me_sensitivity.csv`):
+
+| Measurement-error variance   |   Log MDD (Laplace) |    ψ1 |    θF |   α_π |   α_πS |   CPI, 12m, per +1 pp rate |   Risk premium: peso, impact |   Risk premium: peso, 12m |
+|:-----------------------------|--------------------:|------:|------:|------:|-------:|---------------------------:|-----------------------------:|--------------------------:|
+| 5% of sample variance        |              4169.5 | 0.012 | 0.86  |  1.73 |   0.47 |                      -0.33 |                         2.7  |                      0.49 |
+| 10% of sample variance       |              4255.1 | 0.013 | 0.853 |  1.71 |   0.47 |                      -0.34 |                         2.52 |                      0.41 |
+| 20% of sample variance       |              4283.2 | 0.014 | 0.854 |  1.72 |   0.51 |                      -0.35 |                         2.32 |                      0.33 |
+
+The 12-month price response to a 1 pp rate rise stays between -0.33% and -0.35%, and the risk-premium shock leaves the peso weaker after 12 months at every scale (0.33% to 0.49%), so neither result hinges on the calibration.
+The data prefer the largest measurement error tried (highest log MDD), which argues for estimating the measurement-error variances rather than fixing them.
 
 Estimates next to the paper's posterior modes (Taylor rule):
 
 | Parameter   |   Basal et al. mode | Prior mean (s.d.)   |   Mode | Posterior mean [90% HPD]   |
 |:------------|--------------------:|:--------------------|-------:|:---------------------------|
-| vs          |                0.77 | 0.7 (0.1)           |  0.607 | 0.628 [0.459, 0.810]       |
-| psi1        |                0.01 | 0.5 (inf)           |  0.232 | 0.311 [0.121, 0.504]       |
-| etaCX       |                0.59 | 0.55 (0.1)          |  0.496 | 0.528 [0.366, 0.690]       |
-| etaCD       |                2.09 | 1.2 (0.3)           |  1.143 | 1.077 [0.608, 1.535]       |
-| etaCL       |                2.17 | 2 (0.05)            |  2.005 | 1.989 [1.910, 2.073]       |
-| etaI        |                1.34 | 1.2 (0.3)           |  1.247 | 1.109 [0.609, 1.594]       |
-| etaS        |                1.04 | 1 (0.1)             |  0.923 | 0.950 [0.820, 1.086]       |
-| gama        |                4    | 4 (1)               |  5.022 | 4.674 [3.263, 6.143]       |
-| thetaW      |                0.8  | 0.75 (0.1)          |  0.818 | 0.837 [0.788, 0.885]       |
-| vthW        |                0.51 | 0.5 (0.1)           |  0.456 | 0.503 [0.341, 0.665]       |
-| thetaH      |                0.89 | 0.75 (0.1)          |  0.915 | 0.924 [0.903, 0.946]       |
-| vthH        |                0.47 | 0.5 (0.1)           |  0.505 | 0.509 [0.358, 0.668]       |
-| thetaHs     |                0.26 | 0.75 (0.1)          |  0.204 | 0.290 [0.177, 0.408]       |
-| vthHs       |                0.42 | 0.5 (0.1)           |  0.475 | 0.418 [0.258, 0.578]       |
-| thetaF      |                0.73 | 0.7 (0.1)           |  0.874 | 0.885 [0.850, 0.921]       |
-| vthF        |                0.49 | 0.5 (0.1)           |  0.599 | 0.467 [0.327, 0.602]       |
-| thetaCL     |                0.81 | 0.7 (0.1)           |  0.866 | 0.870 [0.823, 0.916]       |
-| vthCL       |                0.38 | 0.5 (0.1)           |  0.441 | 0.377 [0.245, 0.507]       |
-| rhoR        |                0.81 | 0.75 (0.1)          |  0.758 | 0.773 [0.711, 0.839]       |
-| alphaPi     |                1.76 | 1.5 (0.2)           |  1.705 | 1.686 [1.411, 1.969]       |
-| alphaY      |                0.27 | 0.3 (0.1)           |  0.307 | 0.360 [0.171, 0.550]       |
-| alphaPiS    |                0.28 | 0.5 (0.2)           |  0.456 | 0.382 [0.249, 0.517]       |
-| rho_u       |                0.56 | 0.75 (0.1)          |  0.372 | 0.418 [0.255, 0.572]       |
-| rho_z       |                0.47 | 0.75 (0.1)          |  0.572 | 0.496 [0.332, 0.659]       |
-| rho_a       |                0.36 | 0.375 (0.1)         |  0.194 | 0.245 [0.129, 0.357]       |
-| rho_zeta    |                0.82 | 0.75 (0.1)          |  0.568 | 0.594 [0.473, 0.721]       |
-| rho_nu      |                0.91 | 0.75 (0.1)          |  0.944 | 0.935 [0.896, 0.977]       |
-| rho_ls      |                0.5  | 0.75 (0.1)          |  0.385 | 0.340 [0.196, 0.479]       |
+| vs          |                0.77 | 0.7 (0.1)           |  0.477 | 0.549 [0.407, 0.694]       |
+| psi1        |                0.01 | 0.005 (inf)         |  0.012 | 0.030 [0.004, 0.056]       |
+| etaCX       |                0.59 | 0.55 (0.1)          |  0.534 | 0.534 [0.374, 0.701]       |
+| etaCD       |                2.09 | 1.2 (0.3)           |  1.27  | 1.129 [0.662, 1.611]       |
+| etaCL       |                2.17 | 2 (0.05)            |  1.958 | 1.987 [1.907, 2.072]       |
+| etaI        |                1.34 | 1.2 (0.3)           |  1.241 | 1.131 [0.630, 1.618]       |
+| etaS        |                1.04 | 1 (0.1)             |  0.855 | 0.901 [0.770, 1.031]       |
+| gama        |                4    | 4 (1)               |  4.724 | 4.146 [2.542, 5.753]       |
+| thetaW      |                0.8  | 0.75 (0.1)          |  0.795 | 0.835 [0.789, 0.884]       |
+| vthW        |                0.51 | 0.5 (0.1)           |  0.502 | 0.502 [0.347, 0.665]       |
+| thetaH      |                0.89 | 0.75 (0.1)          |  0.895 | 0.908 [0.881, 0.938]       |
+| vthH        |                0.47 | 0.5 (0.1)           |  0.476 | 0.468 [0.309, 0.620]       |
+| thetaHs     |                0.26 | 0.75 (0.1)          |  0.929 | 0.673 [0.254, 0.975]       |
+| vthHs       |                0.42 | 0.5 (0.1)           |  0.45  | 0.466 [0.289, 0.636]       |
+| thetaF      |                0.73 | 0.7 (0.1)           |  0.849 | 0.874 [0.829, 0.918]       |
+| vthF        |                0.49 | 0.5 (0.1)           |  0.587 | 0.536 [0.394, 0.677]       |
+| thetaCL     |                0.81 | 0.7 (0.1)           |  0.832 | 0.847 [0.797, 0.896]       |
+| vthCL       |                0.38 | 0.5 (0.1)           |  0.385 | 0.373 [0.247, 0.506]       |
+| rhoR        |                0.81 | 0.75 (0.1)          |  0.748 | 0.778 [0.714, 0.842]       |
+| alphaPi     |                1.76 | 1.5 (0.2)           |  1.73  | 1.701 [1.430, 1.983]       |
+| alphaY      |                0.27 | 0.3 (0.1)           |  0.513 | 0.610 [0.178, 1.142]       |
+| alphaPiS    |                0.28 | 0.5 (0.2)           |  0.366 | 0.558 [0.291, 0.816]       |
+| rho_u       |                0.56 | 0.75 (0.1)          |  0.478 | 0.508 [0.324, 0.692]       |
+| rho_z       |                0.47 | 0.75 (0.1)          |  0.693 | 0.633 [0.411, 0.885]       |
+| rho_a       |                0.36 | 0.375 (0.1)         |  0.09  | 0.192 [0.083, 0.292]       |
+| rho_zeta    |                0.82 | 0.75 (0.1)          |  0.656 | 0.591 [0.484, 0.701]       |
+| rho_nu      |                0.91 | 0.75 (0.1)          |  0.944 | 0.935 [0.897, 0.977]       |
+| rho_ls      |                0.5  | 0.75 (0.1)          |  0.393 | 0.338 [0.198, 0.479]       |
 
 ![](figures/dsge_prior_posterior_basal_taylor.png)
 ![](figures/dsge_irf_basal_taylor.png)
@@ -104,13 +125,13 @@ Variance decomposition of quarterly CPI inflation (posterior mean, % of forecast
 
 | Shock group              |   2 quarters |   4 quarters |   8 quarters |   40 quarters |
 |:-------------------------|-------------:|-------------:|-------------:|--------------:|
-| Domestic demand          |            2 |            3 |            4 |             4 |
-| FVA prices               |           27 |           19 |           15 |            13 |
-| Financial (risk premium) |            2 |            5 |            7 |             8 |
-| International            |           16 |           22 |           24 |            24 |
-| Mark-ups (cost-push)     |           35 |           25 |           20 |            19 |
-| Monetary policy          |           13 |           20 |           23 |            23 |
-| Supply                   |            5 |            7 |            8 |             9 |
+| Domestic demand          |            2 |            4 |            7 |             9 |
+| FVA prices               |           28 |           22 |           18 |            16 |
+| Financial (risk premium) |            2 |            2 |            2 |             3 |
+| International            |           11 |           16 |           18 |            20 |
+| Mark-ups (cost-push)     |           41 |           32 |           27 |            25 |
+| Monetary policy          |           14 |           22 |           24 |            23 |
+| Supply                   |            2 |            3 |            3 |             5 |
 
 ![](figures/dsge_historical_basal_taylor.png)
 
@@ -122,9 +143,8 @@ Galí-Monacelli benchmark on the same observables:
 
 Monthly VAR in log levels with constant and trend; foreign block (regional activity, Fed rate, export prices) exogenous to the domestic block (manufacturing activity, CPI, call rate, UYU/USD).
 Lag length by AIC: 3 (BIC 1, HQ 3; the BIC choice is a robustness run). Bands from 322 accepted bootstrap draws out of 500 for the sign-restricted model.
-Sign restrictions (impact and next month) follow the Galí-Monacelli model: monetary tightening raises the rate and lowers prices, activity and the exchange rate; a risk-premium shock depreciates the peso and raises prices and the rate; demand raises activity, prices and the rate and appreciates the peso; supply raises activity and lowers prices.
-
-The estimated Galí-Monacelli benchmark's impact responses, next to the imposed signs:
+Sign restrictions (impact and next month) follow the textbook Galí-Monacelli model: monetary tightening raises the rate and lowers prices, activity and the exchange rate; a risk-premium shock depreciates the peso and raises prices and the rate; demand raises activity, prices and the rate and appreciates the peso; supply raises activity and lowers prices.
+Our estimated Galí-Monacelli benchmark contradicts 3 of these 13 signs, so the restrictions rest on theory, not on that estimate:
 
 | SVAR shock   | Variable   | Imposed sign   |   GM impact (posterior mean, %) | Agrees   |
 |:-------------|:-----------|:---------------|--------------------------------:|:---------|
@@ -182,7 +202,8 @@ State dependence of the headline CPI response to a 1% observed depreciation (sta
 | Depreciation (ex 2008-09) vs Appreciation (ex 2008-09) |       24 | 0.15 [0.10, 0.20]   | 0.67 [0.46, 0.88]   |              0.02 |
 
 High inflation means year-on-year headline inflation above its sample median (7.5%) in the previous month.
-Appreciations are followed by larger price changes than depreciations, and the gap survives dropping the 2008-09 crisis months.
+The table runs 12 equality tests, so a p-value near the smallest here (0.02) can arise by chance; a Bonferroni threshold for 5% across all of them would be 0.0042, which none meets.
+The one pattern that repeats across horizons is the depreciation/appreciation gap: appreciations are followed by larger price changes than depreciations, and the gap survives dropping the 2008-09 crisis months.
 We read this as a correlation, not causal asymmetric pass-through: observed exchange-rate changes are not exogenous, and the large appreciation episodes (2005-08, 2022-24) coincide with disinflation driven partly by other forces.
 
 ![](figures/lp_state_dependence.png)
@@ -191,63 +212,120 @@ We read this as a correlation, not causal asymmetric pass-through: observed exch
 
 **Exchange-rate pass-through** (cumulative CPI change ÷ cumulative peso depreciation):
 
-| Method                                           | 6 months          | 12 months         | 24 months         |
-|:-------------------------------------------------|:------------------|:------------------|:------------------|
-| DSGE Basal et al. (Taylor), risk-premium shock   | n/m†              | n/m†              | n/m†              |
-| DSGE Basal et al. (McCallum), risk-premium shock | n/m†              | n/m†              | n/m†              |
-| DSGE Galí-Monacelli, risk-sharing wedge          | 0.28 [0.26, 0.29] | 0.25 [0.22, 0.27] | 0.21 [0.15, 0.25] |
-| SVAR, sign restrictions, risk-premium shock      | 0.17 [0.11, 0.27] | 0.36 [0.25, 0.51] | 0.54 [0.48, 0.59] |
-| SVAR, Cholesky, exchange-rate shock              | 0.09 [0.07, 0.12] | 0.26 [0.18, 0.38] | 0.52 [0.44, 0.58] |
-| LP-IV, instrument = SVAR risk-premium shock      | 0.08 [0.05, 0.11] | 0.11 [0.07, 0.16] | 0.15 [0.09, 0.20] |
-| LP, observed exchange-rate change                | 0.05 [0.04, 0.07] | 0.09 [0.07, 0.11] | 0.10 [0.07, 0.13] |
+| Method                                                                       | 6 months           | 12 months          | 24 months         |
+|:-----------------------------------------------------------------------------|:-------------------|:-------------------|:------------------|
+| DSGE Basal et al. (Taylor), risk-premium shock                               | 0.09 [0.05, 0.12]  | 0.54 [-0.39, 1.12] | n/m†              |
+| DSGE Basal et al. (McCallum), risk-premium shock                             | 0.01 [-0.05, 0.04] | n/m†               | n/m†              |
+| DSGE Galí-Monacelli, risk-sharing wedge (mostly the calibrated import share) | 0.28 [0.26, 0.29]  | 0.25 [0.22, 0.27]  | 0.21 [0.15, 0.25] |
+| SVAR, sign restrictions, risk-premium shock                                  | 0.17 [0.11, 0.27]  | 0.36 [0.25, 0.51]  | 0.54 [0.48, 0.59] |
+| SVAR, Cholesky, exchange-rate shock                                          | 0.09 [0.07, 0.12]  | 0.26 [0.18, 0.38]  | 0.52 [0.44, 0.58] |
+| LP-IV, instrument = SVAR risk-premium shock                                  | 0.08 [0.05, 0.11]  | 0.11 [0.07, 0.16]  | 0.15 [0.09, 0.20] |
+| LP, observed exchange-rate change                                            | 0.05 [0.04, 0.07]  | 0.09 [0.07, 0.11]  | 0.10 [0.07, 0.13] |
 
-† Not meaningful: the ratio divides by a cumulative depreciation that has turned into an appreciation in most draws, so it does not measure pass-through from a depreciation. DSGE Basal et al. (Taylor), risk-premium shock: the shock depreciates the peso by 1.8% in the impact quarter, when the CPI moves -0.05% (ratio -0.03); by 6 months the peso is stronger than before the shock in 59% of draws (cumulative -0.1%), and at 24 months the CPI is -0.72% and the peso -1.8%. DSGE Basal et al. (McCallum), risk-premium shock: the shock depreciates the peso by 0.5% in the impact quarter, when the CPI moves -0.03% (ratio -0.06); by 6 months the peso is stronger than before the shock in 71% of draws (cumulative -0.1%), and at 24 months the CPI is -0.37% and the peso -1.5%.
+† Not meaningful: the ratio divides by a cumulative depreciation that has turned into an appreciation in most draws, so it does not measure pass-through from a depreciation. DSGE Basal et al. (Taylor), risk-premium shock: the shock depreciates the peso by 2.4% in the impact quarter, when the CPI moves +0.06% (ratio 0.02); by 24 months the peso is stronger than before the shock in 90% of draws (cumulative -0.4%), and at 24 months the CPI is +0.16% and the peso -0.4%. DSGE Basal et al. (McCallum), risk-premium shock: the shock depreciates the peso by 0.8% in the impact quarter, when the CPI moves +0.00% (ratio 0.01); by 12 months the peso is stronger than before the shock in 94% of draws (cumulative -0.3%), and at 24 months the CPI is -0.10% and the peso -0.6%.
 
 **Monetary transmission** (% response of the price level and activity to a policy rate 1 pp higher on impact):
 
 | Method                                                      | CPI, 12m             | GDP, 12m             | CPI, 24m             | GDP, 24m             | Activity (manufacturing), 12m   | Activity (manufacturing), 24m   |
 |:------------------------------------------------------------|:---------------------|:---------------------|:---------------------|:---------------------|:--------------------------------|:--------------------------------|
-| DSGE Basal et al. (Taylor) [rate +1 pp on impact]           | -0.28 [-0.37, -0.22] | -0.26 [-0.34, -0.20] | -0.48 [-0.62, -0.37] | -0.13 [-0.19, -0.09] | nan                             | nan                             |
-| DSGE Galí-Monacelli [one-s.d. shock (rate falls on impact)] | -0.61 [-0.75, -0.51] | -1.46 [-1.64, -1.31] | -0.97 [-1.19, -0.79] | -1.25 [-1.44, -1.06] | nan                             | nan                             |
-| SVAR sign, call rate (2005-)                                | -0.10 [-0.24, -0.05] | nan                  | -0.13 [-0.32, -0.06] | nan                  | -0.06 [-0.23, -0.01]            | -0.04 [-0.10, -0.02]            |
-| SVAR sign, T-bill rate (2008-12-)                           | -0.27 [-0.63, -0.09] | nan                  | -0.28 [-0.69, -0.08] | nan                  | -0.03 [-0.47, 0.27]             | -0.04 [-0.30, 0.13]             |
-| LP-IV, instrument = SVAR monetary shock (call rate)         | -0.19 [-0.29, -0.10] | nan                  | -0.16 [-0.28, -0.03] | nan                  | nan                             | nan                             |
+| DSGE Basal et al. (Taylor) [rate +1 pp on impact]           | -0.36 [-0.50, -0.26] | -0.46 [-0.69, -0.33] | -0.56 [-0.81, -0.41] | -0.22 [-0.40, -0.13] |                                 |                                 |
+| DSGE Galí-Monacelli [one-s.d. shock (rate falls on impact)] | -0.61 [-0.75, -0.51] | -1.46 [-1.64, -1.31] | -0.97 [-1.19, -0.79] | -1.25 [-1.44, -1.06] |                                 |                                 |
+| SVAR sign, call rate (2005-)                                | -0.10 [-0.24, -0.05] |                      | -0.13 [-0.32, -0.06] |                      | -0.06 [-0.23, -0.01]            | -0.04 [-0.10, -0.02]            |
+| SVAR sign, T-bill rate (2008-12-)                           | -0.31 [-0.70, -0.11] |                      | -0.33 [-0.76, -0.10] |                      | -0.07 [-0.58, 0.26]             | -0.08 [-0.33, 0.11]             |
+| SVAR sign, call rate, 2008Q4 dummies                        | -0.19 [-0.69, -0.08] |                      | -0.24 [-0.92, -0.09] |                      | -0.15 [-0.71, -0.04]            | -0.08 [-0.34, -0.03]            |
+| SVAR Cholesky, call rate (2005-) [CPI sign not restricted]  | -0.02 [-0.04, -0.00] |                      | -0.03 [-0.06, -0.00] |                      | 0.03 [0.01, 0.06]               | -0.00 [-0.01, 0.01]             |
+| LP-IV, instrument = SVAR sign monetary shock (call rate)    | -0.19 [-0.29, -0.10] |                      | -0.16 [-0.28, -0.03] |                      |                                 |                                 |
+| LP-IV, sign monetary shock, 2008Q4 dropped                  | -0.20 [-0.31, -0.09] |                      | -0.16 [-0.29, -0.02] |                      |                                 |                                 |
+| LP-IV, instrument = SVAR Cholesky monetary shock            | -0.08 [-0.13, -0.04] |                      | -0.10 [-0.17, -0.04] |                      |                                 |                                 |
 
 **Inflation variance shares** (DSGE: quarterly CPI inflation at 4 quarters; SVAR: CPI level at 12 months):
 
 | Method                                                 | Risk premium / FX   | Monetary   | Foreign   | Mark-ups / cost-push   |
 |:-------------------------------------------------------|:--------------------|:-----------|:----------|:-----------------------|
-| DSGE Basal et al. (Taylor) (CPI inflation, 4 quarters) | 5%                  | 20%        | 22%       | 25%                    |
+| DSGE Basal et al. (Taylor) (CPI inflation, 4 quarters) | 2%                  | 22%        | 16%       | 32%                    |
 | DSGE Galí-Monacelli (CPI inflation, 4 quarters)        | 26%                 | 11%        | 5%        | 57%                    |
 | SVAR sign (CPI level, 12 months)                       | 36%                 | 11%        | 11%       | n/a                    |
 | SVAR cholesky (CPI level, 12 months)                   | 18%                 | 2%         | 11%       | n/a                    |
 
 ## 4. Where the methods disagree and why
 
-**Pass-through: SVAR versus local projections.** At 24 months the SVAR gives 0.54 and LP-IV 0.15. The 68% bands do not overlap at 6, 12, 24 months, so the gap is not sampling noise.
-Two differences matter.
-The SVAR ratio divides by the model-implied exchange-rate path, which fades (to 0.44 of the impact move at 24 months), so the ratio rises faster than the price response does; the LP-IV ratio scales the CPI change by the exchange-rate change that the instrument predicts at each horizon.
-The SVAR also extrapolates both paths with 3 lags of monthly dynamics, whereas each LP horizon is estimated directly; a VAR with short lags in levels can overstate long-horizon persistence.
+**Pass-through: SVAR versus local projections.** At 24 months the SVAR gives 0.54 and LP-IV 0.15.
+The 68% bands do not overlap at 6, 12, 24 months, although at 6 months they miss each other by only 0.002.
+Bands that miss each other at 68% imply a difference of only about 1.4 standard errors, the LP-IV bands ignore that the instrument is itself estimated (a median across rotations of fitted SVAR shocks), and both estimates come from the same data, so this is not a formal test.
+The 24-month gap does survive the robustness runs below: the SVAR median ranges from 0.46 to 0.58 across specifications, and the LP-IV Anderson-Rubin set, which stays valid when the instrument is weak, is [0.10, 0.23].
 
-**Galí-Monacelli.** Its pass-through falls from 0.28 at 6 months to 0.21 at 24 months: import prices adjust fully on impact by construction, so the CPI response is set by the import share of the basket, and the ratio drifts as the peso's depreciation unwinds.
+Pass-through robustness (cumulative CPI change ÷ cumulative depreciation; SVAR: median [68% band]; LP-IV: estimate [±1 HAC s.e.]; AR = 68% Anderson-Rubin set; F = first-stage effective F):
 
-**Basal et al.** In the estimated model a risk-premium shock depreciates the peso by 1.8% in the impact quarter, but imported-goods prices move -0.07% and the peso is back below its starting level by the second quarter (-0.1% cumulative).
-Import prices are set by forward-looking Calvo firms, and the posterior makes them very sticky (θF = 0.885, against 0.73 in the paper), so the expected reversal of the peso can outweigh the impact depreciation; the policy rate also rises on impact (response to depreciation α_πS = 0.38).
-We have not established whether this reflects the data or our implementation (the merged risk-premium shock and the missing spread observable are the main suspects, `notes/dsge_deviations.md` items 4 and 22).
-It is the main open question about the DSGE results, and it is why the comparison table reports no Basal pass-through at 6 to 24 months.
+| Specification                                  | 6 months                                   | 12 months                                 | 24 months                                 |
+|:-----------------------------------------------|:-------------------------------------------|:------------------------------------------|:------------------------------------------|
+| SVAR sign, baseline (AIC lags)                 | 0.17 [0.11, 0.27]                          | 0.36 [0.25, 0.51]                         | 0.54 [0.48, 0.59]                         |
+| SVAR sign, BIC lags                            | 0.20 [0.12, 0.34]                          | 0.35 [0.22, 0.54]                         | 0.58 [0.41, 0.83]                         |
+| SVAR sign, from Sep-2007                       | 0.16 [0.09, 0.28]                          | 0.36 [0.23, 0.52]                         | 0.47 [0.42, 0.54]                         |
+| SVAR sign, T-bill rate (from Dec-2008)         | 0.23 [0.13, 0.42]                          | 0.33 [0.18, 0.55]                         | 0.46 [0.27, 0.72]                         |
+| SVAR sign, 2008Q4 dummies                      | 0.16 [0.07, 0.34]                          | 0.35 [0.18, 0.56]                         | 0.56 [0.45, 0.64]                         |
+| LP-IV, risk-premium instrument                 | 0.08 [0.05, 0.11]; AR [0.06, 0.11]; F 24.7 | 0.11 [0.07, 0.16]; AR [0.07, 0.17]; F 7.9 | 0.15 [0.09, 0.20]; AR [0.10, 0.23]; F 4.1 |
+| LP-IV, risk-premium instrument, 2008Q4 dropped | 0.11 [0.09, 0.14]; AR [0.10, 0.14]; F 18.8 | 0.13 [0.08, 0.17]; AR [0.09, 0.18]; F 9.1 | 0.15 [0.11, 0.20]; AR [0.12, 0.22]; F 6.2 |
+| LP-IV, Cholesky exchange-rate instrument       | 0.05 [0.01, 0.09]; AR [0.03, 0.09]; F 18.2 | 0.13 [0.07, 0.20]; AR [0.07, 0.26]; F 3.8 | 0.27 [0.14, 0.40]; AR [0.12, 0.68]; F 1.8 |
 
-**Monetary transmission.** The call rate was not the policy instrument before September 2007 or between July 2013 and August 2020, when it ranged from 4.3% to 23.3%, so shocks identified from it probably mix policy with money-market noise.
-Replacing it with the T-bill yield gives a larger 12-month price response (-0.27% against -0.10%) that is less precisely estimated (68% band -0.63 to -0.09, against -0.24 to -0.05); the T-bill sample is also shorter.
+The LP-IV first stage weakens with the horizon (effective F 24.7 at 6 months, 7.9 at 12 months, 4.1 at 24 months; below 10 counts as weak), so at 12 and 24 months the Anderson-Rubin set is the interval to rely on.
+Two differences between the methods matter.
+The SVAR ratio divides by the model-implied exchange-rate path, which fades to 0.44 of the impact move by 24 months, so the ratio rises faster than the price response does; the LP-IV ratio scales the CPI change by the exchange-rate change that the instrument predicts at each horizon.
+The SVAR also extrapolates both paths with 3 lags of monthly dynamics in levels, whereas each LP horizon is estimated directly; long-horizon responses from a short-lag VAR in levels are fragile, as the wider BIC-lag and T-bill bands in the table show.
 
-**Variance shares.** The SVAR attributes 36% of the 12-month CPI forecast-error variance to risk-premium shocks and 28% to supply shocks; the Basal DSGE gives risk-premium shocks 5% of 4-quarter inflation variance.
-The SVAR's risk-premium shock is its only domestic shock restricted to depreciate the peso and raise prices together, so it probably absorbs import-price, commodity and food-price shocks that the DSGE models separately (imported-goods mark-ups and other cost-push shocks 25%, international 22%, fruit, vegetable and administered (FVA) prices 19%).
+**Galí-Monacelli fails as a benchmark.** Its pass-through falls from 0.28 at 6 months to 0.21 at 24 months and stays near the calibrated import share of the CPI (α = 0.30), because import prices adjust fully on impact by construction: the number is calibration, not estimation.
+Its estimated monetary shock lowers the policy rate on impact, and its impact responses contradict 3 of the 13 signs the SVAR imposes (section 2.2).
+We keep it in the tables for transparency but draw no conclusions from it.
+
+**Basal et al.** The first estimation used an inverse-gamma prior on the premium's debt elasticity ψ1 with mean 0.5, 100 times the paper's 0.005 (`notes/dsge_deviations.md` item 30).
+Its posterior means (0.19 to 0.32) made the premium fall as soon as the peso depreciated: a risk-premium shock depreciated the peso for one quarter, then left it stronger than before, and the CPI fell.
+Re-solving that posterior at ψ1 = 0.01 restored a lasting depreciation, so all three variants were re-estimated with the paper's prior; everything in this report comes from that re-estimation.
+A small ψ1 matters because steady-state net foreign assets are about 11 quarters of GDP (item 27) and the premium responds to the percentage change in their peso value, which is close to the percentage depreciation itself.
+The posterior mean of ψ1 is now 0.030 (Taylor), 0.015 (McCallum) and 0.017 (spliced-rate Taylor), against the paper's mode of 0.01.
+
+Risk-premium shock in the Basal et al. (Taylor) model re-solved at the posterior mean with one parameter changed at a time (one-s.d. shock; cumulative % change; no re-estimation, `output/dsge/basal_taylor/premium_counterfactuals.csv`):
+
+| Scenario                                        |   Peso, impact |   Peso, 6 months |   Peso, 12 months |   Peso, 24 months |   CPI, 6 months |   CPI, 12 months |   CPI, 24 months |
+|:------------------------------------------------|---------------:|-----------------:|------------------:|------------------:|----------------:|-----------------:|-----------------:|
+| Estimated (posterior mean)                      |           2.35 |             1.2  |              0.1  |             -0.44 |            0.1  |             0.15 |             0.11 |
+| psi1 = 0.01 (paper mode)                        |           2.72 |             1.59 |              0.48 |             -0.07 |            0.16 |             0.26 |             0.32 |
+| alphaPiS = 0 (no rate response to depreciation) |           2.36 |             0.9  |             -0.39 |             -0.9  |            0.02 |            -0.03 |            -0.2  |
+| thetaF = 0.73 (paper mode)                      |           2.31 |             1.18 |              0.14 |             -0.35 |            0.23 |             0.26 |             0.13 |
+| psi1 = 0.01 and alphaPiS = 0                    |           2.88 |             1.4  |              0.07 |             -0.47 |            0.09 |             0.12 |             0.05 |
+
+In the Taylor model the CPI now rises, but the depreciation still unwinds: 96% of the impact depreciation is gone after 12 months (peso +2.35% on impact, +0.10% at 12 months and -0.44% at 24; CPI +0.15% at 12 months).
+The spliced-rate variant is similar (peso +2.44% on impact, +0.34% at 12 months and -0.17% at 24; CPI +0.25% at 12 months).
+With so little depreciation left at 12 and 24 months, the pass-through ratio at those horizons divides by a number near zero, so the DSGE gives a comparable ratio only at short horizons.
+Moving ψ1 to 0.01 slows the unwinding (83% gone at 12 months), and removing the rate response to depreciation (α_πS = 0) speeds it up.
+The McCallum variant still shows the old pattern: the peso is stronger than before the shock from 2 quarters after the impact quarter and the CPI falls (peso +0.77% on impact, -0.32% at 12 months and -0.65% at 24; CPI -0.04% at 12 months).
+Moving its ψ1 to 0.01 does not change that (-0.21% at 12 months), so the cause there is not the prior; its policy rate rises 2.5 times as much on impact as in the Taylor model, but we have not established the cause.
+
+**Monetary transmission.** Identification drives the size of the price response: on the same data and lags, the sign-restricted call-rate SVAR gives -0.10% at 12 months and the recursive one -0.02%.
+Only the recursive estimates leave the sign of the price response free, and they show a response close to zero with activity rising at first, a pattern often seen in recursively identified monetary VARs.
+Within the sign-restricted SVAR, 2008Q4 matters: with impulse dummies for those months the response is -0.19% against -0.10%.
+The call rate was not the policy instrument before September 2007 or between July 2013 and August 2020, when it ranged from 4.3% to 23.3%, so shocks identified from it probably mix policy with money-market noise.
+Replacing it with the T-bill yield gives a larger 12-month price response (-0.31% against -0.10%) that is less precisely estimated (68% band -0.70 to -0.11, against -0.24 to -0.05); the T-bill sample is also shorter.
+
+**Variance shares.** The SVAR attributes 36% of the 12-month CPI forecast-error variance to risk-premium shocks and 28% to supply shocks; the Basal DSGE gives risk-premium shocks 2% of 4-quarter inflation variance.
+The SVAR's risk-premium shock is its only domestic shock restricted to depreciate the peso and raise prices together, so it probably absorbs import-price, commodity and food-price shocks that the DSGE models separately (imported-goods mark-ups and other cost-push shocks 32%, international 16%, fruit, vegetable and administered (FVA) prices 22%).
 The DSGE's own result on this shock (section 4, Basal et al.) also means it cannot give the risk premium a large inflationary role. The two decompositions measure different objects (quarterly inflation versus the monthly price level).
 
 ## 5. The role of expectations
 
 Analysts' expectations move with the shocks that move inflation: +0.07 pp at 6 months after a 1% risk-premium depreciation (s.e. 0.03) and -0.09 pp at 12 months after a 1 pp call-rate rise (s.e. 0.04); local projections, table data in `output/lp/lp_responses.csv`.
-On average (2005-2025) expectations were 0.3 pp below the inflation outturn 12 months later, so analysts did not systematically overpredict inflation.
-The credibility literature in `notes/literature.md` (Cuitiño, Medina and Zacheo 2021; Carballo 2024) measures credibility against the target range, which this report does not compute.
+From 2005-01 to 2025-10, expectations were 0.3 pp below the inflation outturn 12 months later on average (Newey-West s.e. 0.30, t = -1.0; the forecasts overlap, so the 250 monthly errors are far from independent).
+That is not distinguishable from zero, so there is no evidence of systematic bias in either direction.
+
+Credibility is usually judged against the target range instead (Cuitiño, Medina and Zacheo 2021; Carballo 2024).
+The sourced range history in `config/target_ranges.yaml` covers 162 months; the switch dates in 2005-2011 and 2013 to mid-2014 could not be pinned down from the sources we reached, so those months are left out:
+
+| Window             | Range   |   Months | Expectations inside range   |   Expectations minus midpoint, pp | Inflation inside range   |
+|:-------------------|:--------|---------:|:----------------------------|----------------------------------:|:-------------------------|
+| 2011-12 to 2012-12 | 4-6%    |       13 | 0%                          |                              2.34 | 0%                       |
+| 2014-07 to 2022-08 | 3-7%    |       98 | 19%                         |                              2.86 | 15%                      |
+| 2022-09 to 2026-11 | 3-6%    |       51 | 65%                         |                              1.28 | 80%                      |
+
+Expectations sat above the range midpoint in every window (by 1.3 to 2.9 pp on average), and were inside the range most often under the latest one (3-6%, 65% of months).
+
 The Basal et al. DSGE has rational expectations and no expectations observable, so it cannot speak to this channel; adding the survey as an observable is the natural extension.
 
 ## 6. Limitations
@@ -255,11 +333,14 @@ The Basal et al. DSGE has rational expectations and no expectations observable, 
 - One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.
 - Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.
 - No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.
-- The Basal et al. risk-premium shock does not produce a lasting depreciation, so the DSGE gives no pass-through estimate comparable with the SVAR and local projections (section 4).
-- The Basal et al. chains mix slowly (section 2.1): the burn-in was widened after the planned one failed the multivariate test, and the smallest effective sample size is 74 stored draws.
+- Even with the paper's ψ1 prior, the Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI still falls, for a reason we have not established (section 4).
+- The Basal et al. chains mix slowly (section 2.1): the multivariate test fails on the kept draws for Basal et al., Taylor rule (baseline); Basal et al., Taylor rule, spliced policy rate; the smallest effective sample size is 36 stored draws.
 - Seasonal adjustment uses STL rather than X-13.
 - Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation -0.02), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.
 - Sign-restricted SVAR bands mix sampling and rotation uncertainty, and the median response across draws is not the response of any single model.
+- The sign restrictions fix the direction of the CPI response for two months after monetary and risk-premium shocks, and the sign-identified LP-IV estimates use those shocks; only the recursive estimates leave it free (section 4).
 - LP standard errors are Newey-West HAC with roughly 230 monthly observations; overlapping long-horizon projections make them less reliable than their width suggests.
+- The LP-IV pass-through instrument is weak at 12 and 24 months (effective F below 10); the Anderson-Rubin sets in section 4 are the intervals to use there.
+- DSGE measurement errors are calibrated at 10% of each observable's variance, and the data prefer more than that (section 2.1); estimating them is the natural next step.
 - Argentina's official CPI for 2007-2015 understates inflation; it enters only through the partner price index.
 

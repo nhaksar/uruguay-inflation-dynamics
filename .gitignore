@@ -36,3 +36,10 @@ output/dsge/**/*.log
 .direnv/
 result
 result-*
+
+# LaTeX build files
+report/paper/*.aux
+report/paper/*.log
+report/paper/*.out
+report/paper/*.fls
+report/paper/*.fdb_latexmk

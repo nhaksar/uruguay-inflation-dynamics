@@ -1,0 +1,36 @@
+\begin{tabular}{lllllllccc}
+\toprule
+ & & & \multicolumn{3}{c}{Prior} & Basal et al. & \multicolumn{3}{c}{This paper} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-7}\cmidrule(lr){8-10}
+ & Description & Code & Family & Mean & S.d. & Mode & Mode & Mean & 90\% HPD \\
+\midrule
+$\varsigma$ & Habit persistence & \texttt{vs} & Beta & 0.7 & 0.10 & 0.77 & 0.48 & 0.55 & [0.41, 0.69] \\
+$\psi_1$ & Debt elasticity of premium & \texttt{psi1} & Inv.\ gamma & 0.005 & $\infty$ & 0.01 & 0.012 & 0.030 & [0.004, 0.056] \\
+$\eta_{CX}$ & Subst.: core vs.\ FVA & \texttt{etaCX} & Normal & 0.55 & 0.10 & 0.59 & 0.53 & 0.53 & [0.37, 0.70] \\
+$\eta_{CD}$ & Subst.: domestic vs.\ imported & \texttt{etaCD} & Normal & 1.2 & 0.30 & 2.09 & 1.27 & 1.13 & [0.66, 1.61] \\
+$\eta_{CL}$ & Subst.: home goods vs.\ meat/dairy & \texttt{etaCL} & Normal & 2 & 0.05 & 2.17 & 1.96 & 1.99 & [1.91, 2.07] \\
+$\eta_I$ & Subst.: investment goods & \texttt{etaI} & Normal & 1.2 & 0.30 & 1.34 & 1.24 & 1.13 & [0.63, 1.62] \\
+$\eta^*$ & Export demand elasticity & \texttt{etaS} & Inv.\ gamma & 1 & 0.10 & 1.04 & 0.85 & 0.90 & [0.77, 1.03] \\
+$\gamma$ & Investment adjustment cost & \texttt{gama} & Normal & 4 & 1.00 & 4.00 & 4.72 & 4.15 & [2.54, 5.75] \\
+$\theta_W$ & Calvo: wages & \texttt{thetaW} & Beta & 0.75 & 0.10 & 0.80 & 0.80 & 0.83 & [0.79, 0.88] \\
+$\vartheta_W$ & Indexation: wages & \texttt{vthW} & Beta & 0.5 & 0.10 & 0.51 & 0.50 & 0.50 & [0.35, 0.66] \\
+$\theta_H$ & Calvo: home goods & \texttt{thetaH} & Beta & 0.75 & 0.10 & 0.89 & 0.89 & 0.91 & [0.88, 0.94] \\
+$\vartheta_H$ & Indexation: home goods & \texttt{vthH} & Beta & 0.5 & 0.10 & 0.47 & 0.48 & 0.47 & [0.31, 0.62] \\
+$\theta_{H^*}$ & Calvo: exported home goods & \texttt{thetaHs} & Beta & 0.75 & 0.10 & 0.26 & 0.93 & 0.67 & [0.25, 0.97] \\
+$\vartheta_{H^*}$ & Indexation: exported home goods & \texttt{vthHs} & Beta & 0.5 & 0.10 & 0.42 & 0.45 & 0.47 & [0.29, 0.64] \\
+$\theta_F$ & Calvo: imported goods & \texttt{thetaF} & Beta & 0.7 & 0.10 & 0.73 & 0.85 & 0.87 & [0.83, 0.92] \\
+$\vartheta_F$ & Indexation: imported goods & \texttt{vthF} & Beta & 0.5 & 0.10 & 0.49 & 0.59 & 0.54 & [0.39, 0.68] \\
+$\theta_{CL}$ & Calvo: meat and dairy & \texttt{thetaCL} & Beta & 0.7 & 0.10 & 0.81 & 0.83 & 0.85 & [0.80, 0.90] \\
+$\vartheta_{CL}$ & Indexation: meat and dairy & \texttt{vthCL} & Beta & 0.5 & 0.10 & 0.38 & 0.39 & 0.37 & [0.25, 0.51] \\
+$\rho_R$ & Interest-rate smoothing & \texttt{rhoR} & Beta & 0.75 & 0.10 & 0.81 & 0.75 & 0.78 & [0.71, 0.84] \\
+$\alpha_\pi$ & Rule: inflation & \texttt{alphaPi} & Normal & 1.5 & 0.20 & 1.76 & 1.73 & 1.70 & [1.43, 1.98] \\
+$\alpha_y$ & Rule: output growth & \texttt{alphaY} & Inv.\ gamma & 0.3 & 0.10 & 0.27 & 0.51 & 0.61 & [0.18, 1.14] \\
+$\alpha_{\pi^S}$ & Rule: depreciation & \texttt{alphaPiS} & Inv.\ gamma & 0.5 & 0.20 & 0.28 & 0.37 & 0.56 & [0.29, 0.82] \\
+$\rho_u$ & AR(1): investment & \texttt{rho\_u} & Beta & 0.75 & 0.10 & 0.56 & 0.48 & 0.51 & [0.32, 0.69] \\
+$\rho_z$ & AR(1): transitory TFP & \texttt{rho\_z} & Beta & 0.75 & 0.10 & 0.47 & 0.69 & 0.63 & [0.41, 0.89] \\
+$\rho_a$ & AR(1): trend TFP & \texttt{rho\_a} & Beta & 0.375 & 0.10 & 0.36 & 0.09 & 0.19 & [0.08, 0.29] \\
+$\rho_\zeta$ & AR(1): risk premium & \texttt{rho\_zeta} & Beta & 0.75 & 0.10 & 0.82 & 0.66 & 0.59 & [0.48, 0.70] \\
+$\rho_\nu$ & AR(1): money demand & \texttt{rho\_nu} & Beta & 0.75 & 0.10 & 0.91 & 0.94 & 0.94 & [0.90, 0.98] \\
+$\rho_{ls}$ & AR(1): labour supply & \texttt{rho\_ls} & Beta & 0.75 & 0.10 & 0.50 & 0.39 & 0.34 & [0.20, 0.48] \\
+\bottomrule
+\end{tabular}

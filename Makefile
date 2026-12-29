@@ -17,7 +17,7 @@ DSGE_STAMP := output/dsge/.estimated
 DSGE_TAGS := basal_taylor basal_mccallum basal_taylor_splice gm
 DSGE_EXPORTS := $(foreach t,$(DSGE_TAGS),output/dsge/$(t)/posterior_params.csv)
 
-.PHONY: all download refresh data dsge svar lp report test
+.PHONY: all download refresh data dsge svar lp report paper test
 
 all: report
 
@@ -98,6 +98,16 @@ report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) $(M
 	$(PY) src/09_report.py
 
 report: report/report.md
+
+# ---------------- paper ----------------
+# Not part of `make all`: needs a TeX distribution with latexmk (see README).
+report/paper/generated/values.tex: report/report.md src/10_paper.py
+	$(PY) src/10_paper.py
+
+report/paper/paper.pdf: report/paper/paper.tex report/paper/generated/values.tex
+	cd report/paper && latexmk -pdf -interaction=nonstopmode -halt-on-error paper.tex
+
+paper: report/paper/paper.pdf
 
 test:
 	uv run pytest -q

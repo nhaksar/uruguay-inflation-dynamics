@@ -109,8 +109,13 @@ def table_decomposition() -> None:
     write_table("tab_decomposition", "lccc", [row("", "6 months", "12 months", "24 months")], rows)
 
 
+def differenced_var() -> pd.DataFrame:
+    """Sign-restricted SVAR in first differences (src/07b_var_diagnostics.py), by measure and horizon."""
+    return pd.read_csv(SVAR / "differenced_var.csv").set_index(["measure", "horizon"])
+
+
 def table_robustness() -> None:
-    names = {"baseline": "Baseline (AIC, 3 lags)", "bic_lags": "BIC, 1 lag", "post2007": "From September 2007",
+    names = {"baseline": "Baseline (log levels, 3 lags)", "bic_lags": "BIC, 1 lag", "post2007": "From September 2007",
              "tbill_rate": "T-bill rate, from December 2008", "dummies_2008q4": "2008Q4 impulse dummies"}
     lp_names = {"pt_rp_iv": "Risk-premium instrument", "pt_rp_iv_ex2008q4": "Risk-premium instrument, 2008Q4 dropped",
                 "pt_chol_iv": "Recursive exchange-rate instrument"}
@@ -118,6 +123,8 @@ def table_robustness() -> None:
     for tag, _ in SVAR_VARIANTS:
         path = svar_pass_through(tag)
         rows += estimate_rows(rf"\quad {names[tag]}", [quantile_cell(path.loc[m]) for m in MONTHS])
+    changes = differenced_var().loc["ratio"]
+    rows += estimate_rows(r"\quad First differences, 3 lags", [quantile_cell(changes.loc[m]) for m in MONTHS])
     rows.append(r"\multicolumn{4}{l}{\emph{LP-IV: estimate, 68\% Anderson--Rubin set, and first-stage $F$}} \\")
     weak = lp_weak_iv()
     for spec, _ in LP_VARIANTS:
@@ -615,6 +622,13 @@ def collect_values(inflation: pd.Series, monthly: pd.DataFrame, target: pd.DataF
     for tag in ("basal_mccallum", "basal_taylor_splice"):
         v[f"psi1-{tag.removeprefix('basal_')}"] = number(pd.read_csv(DSGE / tag / "posterior_params.csv").set_index("name").at["psi1", "post_mean"], 3)
     taylor, mccallum = summary["basal_taylor"], summary["basal_mccallum"]
+    last_stage = [s["convergence"]["last_stage"]["mpsrf"] for tag, s in summary.items() if tag.startswith("basal")]
+    if min(last_stage) < taylor["convergence"]["threshold"]:
+        raise ValueError("the paper says every Basal variant fails the MPSRF on the last stage alone")
+    failing = [s for tag, s in summary.items() if tag.startswith("basal") and not s["convergence"]["passed"]]
+    acceptance = [s["mh"][f"acceptance_chain{c}"] for s in failing for c in (1, 2)]
+    v |= {"mpsrf3-min": number(min(last_stage), 3), "mpsrf3-max": number(max(last_stage), 3),
+          "accept-min": number(min(acceptance)), "accept-max": number(max(acceptance))}
     v |= {"mpsrf-taylor": number(taylor["convergence"]["mpsrf"], 3), "mpsrf-splice": number(summary["basal_taylor_splice"]["convergence"]["mpsrf"], 3),
           "ess-taylor": f"{taylor['convergence']['min_ess']:.0f}",
           "mdd-laplace": number(taylor["mh"]["log_mdd_laplace"] - mccallum["mh"]["log_mdd_laplace"], 1),
@@ -632,8 +646,33 @@ def collect_values(inflation: pd.Series, monthly: pd.DataFrame, target: pd.DataF
         raise ValueError("the paper says no state-dependence test survives a Bonferroni correction")
     v |= {"state-tests": str(len(states)), "state-p-min": number(smallest), "state-bonferroni": number(0.05 / len(states), 4)}
     meta = load_json(SVAR / "svar_meta.json")["baseline"]
+    checks = load_json(ROOT / "output" / "data" / "build_checks.json")
+    v |= {"core-gap": number(checks["cpi"]["core_x_vs_ine_vfcta_max_pp"], 4), "gfcf-corr": number(checks["gfcf_overlap_yoy_corr"])}
     v |= {"svar-accepted": str(meta["accepted"]), "svar-n": str(meta["n_obs"]), "lp-n-6": str(int(lp_row("cpi", "pt_rp_iv", 6).n_obs)),
           "lp-n-24": str(int(lp_row("cpi", "pt_rp_iv", 24).n_obs))}
+
+    # CPI-to-exchange-rate ratio by shock: the paper says the four ratios converge by 24 months
+    by_shock = pd.read_csv(SVAR / "baseline" / "pass_through.csv").set_index(["horizon", "identification", "shock"])["median"]
+    late, early = by_shock.loc[24], by_shock.loc[6]
+    if late.max() - late.min() > 0.5 * (early.max() - early.min()):
+        raise ValueError("the paper says the SVAR ratios converge across shocks by 24 months")
+    v |= {"ratio-sign-rp": number(late["sign", "risk_premium"]), "ratio-sign-mon": number(late["sign", "monetary"]),
+          "ratio-chol-fx": number(late["cholesky", "exchange_rate"]), "ratio-chol-mon": number(late["cholesky", "monetary"]),
+          "ratio6-min": number(early.min()), "ratio6-max": number(early.max())}
+
+    roots = pd.read_csv(SVAR / "stability.csv").set_index("specification")
+    if roots.largest_root.min() <= 1:
+        raise ValueError("the paper says every log-level SVAR has a root above one")
+    changes = differenced_var()
+    if changes.at[("ratio", 24), "median"] >= lp_row("cpi", "pt_rp_iv", 24).coef:
+        raise ValueError("the paper says the first-difference SVAR ratio is below the LP estimate at 24 months")
+    v |= {"root-base": number(roots.at["baseline", "largest_root"], 3), "root-min": number(roots.largest_root.min(), 3),
+          "root-max": number(roots.largest_root.max(), 3), "root-count": {5: "five"}[len(roots)],
+          "explosive-base": f"{100 * roots.at['baseline', 'explosive_share']:.0f}",
+          "dvar-root": number(load_json(SVAR / "differenced_var_meta.json")["largest_root"], 3),
+          "dvar-fx-24": number(changes.at[("fx", 24), "median"]), "dvar-cpi-24": number(changes.at[("cpi", 24), "median"]),
+          "dvar-pt-24": number(changes.at[("ratio", 24), "median"]),
+          "dvar-pt-band-24": band(changes.at[("ratio", 24), "p16"], changes.at[("ratio", 24), "p84"])}
 
     fevd = pd.read_csv(SVAR / "baseline" / "fevd.csv")
     shares = fevd[(fevd.identification == "sign") & (fevd.horizon == 12)].set_index("shock")["median"]

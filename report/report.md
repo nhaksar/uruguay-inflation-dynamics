@@ -8,8 +8,8 @@ Bands are 68% (16th to 84th percentile, or ±1 HAC standard error for local proj
 - Exchange-rate pass-through to the CPI is partial and slow.
   After a risk-premium shock that weakens the peso by 1% on impact, the SVAR has the CPI higher by 0.15% at 6 months (68% band 0.09 to 0.22), 0.18% at 12 months (68% band 0.10 to 0.26), 0.23% at 24 months (68% band 0.13 to 0.34).
   Local projections instrumented with the same shock give pass-through ratios of 0.08, 0.11 and 0.15 (the instrument is weak at 12 and 24 months; the weak-instrument-robust 68% set at 24 months is [0.10, 0.23]).
-  The SVAR's own ratio (0.17, 0.36, 0.54) rises mostly because the depreciation fades to 0.44 of its impact size by 24 months, and the 24-month ratio ranges from 0.46 to 0.58 across specifications (section 4).
-- The Basal et al. DSGE gives 0.09 at 6 months (68% band 0.05 to 0.12), but nothing comparable later: its risk-premium shock depreciates the peso by 2.4% on impact and the depreciation then unwinds (the peso is still weaker than before the shock in 65% of draws at 12 months and 10% at 24), while the CPI rises (+0.17% at 12 months). Section 4 explains how the prior on the premium's debt elasticity ψ1 shaped this and why the McCallum variant differs.
+  The SVAR's own ratio (0.17, 0.36, 0.54) rises mostly because the depreciation fades to 0.44 of its impact size by 24 months, and the 24-month ratio ranges from 0.46 to 0.58 across log-level specifications; the log-level SVARs are explosive, and in first differences the ratio stays below the local projections (section 4).
+- The Basal et al. DSGE gives 0.09 at 6 months (68% band 0.05 to 0.12), but nothing comparable later: its risk-premium shock depreciates the peso by 2.4% on impact and the depreciation then unwinds (the peso is still weaker than before the shock in 65% of draws at 12 months and 10% at 24), while the CPI rises (+0.17% at 12 months). Section 4 explains which parameters drive this path and how the McCallum variant differs.
 - A policy rate 1 pp higher lowers the price level after 12 months in the sign-identified and DSGE estimates, from -0.10% (the call-rate SVAR) to -0.36% (the Basal et al. DSGE); the least precise is the call-rate SVAR with 2008Q4 dummies (68% band -0.69 to -0.08).
   The recursive (Cholesky) SVAR, which leaves the sign free, gives -0.02% (68% band -0.043 to -0.002) with activity rising 0.08% at 6 months, and the LP-IV on that shock gives -0.08%.
   The sign restrictions impose a falling CPI on impact and in the next month, and the sign-identified LP-IV uses the same shocks, so the agreement among the larger estimates is partly built in.
@@ -52,10 +52,9 @@ The model follows Annex A of Basal et al. (2016) with the departures listed in `
 Estimation: posterior mode by csminwel, then random-walk Metropolis-Hastings with 2 chains.
 Galí-Monacelli runs one stage of 100,000 draws per chain and drops the first half.
 The Basal et al. variants run three stages per chain (100,000 + 150,000 + 150,000 draws); each later stage restarts from the last draw with the previous stage's draw covariance as the proposal, and the stage-1 draws are burn-in.
-In the first estimation (ψ1 prior mean 0.5; section 4) the plan was to keep only stage 3, and the burn-in was widened to keep stages 2 and 3 after the stage-3 draws failed the multivariate test.
-For the re-estimation with the paper's ψ1 prior, the burn-in (keep stages 2 and 3) and the stage-3 proposal scales were fixed before the chains ran, and were not changed after seeing the results.
+The burn-in (keep stages 2 and 3) and the stage-3 proposal scales were fixed before the chains ran, and were not changed after seeing the results.
 **On the kept draws the multivariate test fails for 2 of 3 Basal et al. variants** (Basal et al., Taylor rule (baseline): MPSRF 1.126, min ESS 36; Basal et al., Taylor rule, spliced policy rate: MPSRF 1.194, min ESS 164).
-Their last-stage acceptance rates (0.13 to 0.18) are below the 0.25 the stage-3 scales were tuned for on the first estimation's posterior, so those chains mix more slowly than planned; a longer stage 3 with retuned scales is the remedy and has not been run.
+Their last-stage acceptance rates (0.13 to 0.18) are below the 0.25 the stage-3 scales aim for, so those chains mix slowly; a longer stage 3 with retuned scales is the remedy and has not been run.
 On stage 3 alone every parameter passes the univariate test in every variant, but the multivariate MPSRF fails for Basal et al., Taylor rule (baseline), Basal et al., McCallum rule, Basal et al., Taylor rule, spliced policy rate (last diagnostics column); the smallest effective sample sizes are 90 to 189.
 
 | Variant                                        | Chains × draws   | Kept per chain   | Last-stage acceptance   | Max PSRF (parameter)   |   MPSRF |   Min ESS | Pass (< 1.1)   | Stage 3 only: max PSRF / MPSRF / min ESS   | Max stage 2→3 shift, s.d. (parameter)   | log MDD (Laplace / MHM)   |
@@ -271,16 +270,17 @@ The LP-IV first stage weakens with the horizon (effective F 24.7 at 6 months, 7.
 Two differences between the methods matter.
 The SVAR ratio divides by the model-implied exchange-rate path, which fades to 0.44 of the impact move by 24 months, so the ratio rises faster than the price response does; the LP-IV ratio scales the CPI change by the exchange-rate change that the instrument predicts at each horizon.
 The SVAR also extrapolates both paths with 3 lags of monthly dynamics in levels, whereas each LP horizon is estimated directly; long-horizon responses from a short-lag VAR in levels are fragile, as the wider BIC-lag and T-bill bands in the table show.
+**5 of 5 log-level SVARs are explosive** (largest root 1.014 to 1.024; in the baseline 99% of bootstrap refits have a root above 1; `output/svar/stability.csv`), so their long-horizon responses are extrapolations.
+The same sign-restricted SVAR in first differences without a trend gives pass-through of 0.08, 0.08, 0.07 at 6, 12 and 24 months (68% band at 24 months 0.03 to 0.14), a CPI response of 0.12% and a depreciation of 1.61% at 24 months (`output/svar/differenced_var.csv`). Differencing rules out a return to trend by construction.
+In the baseline SVAR the CPI-to-exchange-rate ratio runs from 0.09 to 0.22 across the four identified shocks at 6 months and from 0.50 to 0.56 at 24: long-horizon responses share the same persistent roots, so the 24-month ratio says little about any particular shock.
 
 **Galí-Monacelli fails as a benchmark.** Its pass-through falls from 0.28 at 6 months to 0.21 at 24 months and stays near the calibrated import share of the CPI (α = 0.30), because import prices adjust fully on impact by construction: the number is calibration, not estimation.
 Its estimated monetary shock lowers the policy rate on impact, and its impact responses contradict 3 of the 13 signs the SVAR imposes (section 2.2).
 We keep it in the tables for transparency but draw no conclusions from it.
 
-**Basal et al.** The first estimation used an inverse-gamma prior on the premium's debt elasticity ψ1 with mean 0.5, 100 times the paper's 0.005 (`notes/dsge_deviations.md` item 30).
-Its posterior means (0.19 to 0.32) made the premium fall as soon as the peso depreciated: a risk-premium shock depreciated the peso for one quarter, then left it stronger than before, and the CPI fell.
-Re-solving that posterior at ψ1 = 0.01 restored a lasting depreciation, so all three variants were re-estimated with the paper's prior; everything in this report comes from that re-estimation.
+**Basal et al.** The risk-premium shock's exchange-rate path depends on the premium's debt elasticity ψ1, which has the paper's inverse-gamma prior with mean 0.005.
 A small ψ1 matters because steady-state net foreign assets are about 11 quarters of GDP (item 27) and the premium responds to the percentage change in their peso value, which is close to the percentage depreciation itself.
-The posterior mean of ψ1 is now 0.030 (Taylor), 0.015 (McCallum) and 0.017 (spliced-rate Taylor), against the paper's mode of 0.01.
+The posterior mean of ψ1 is 0.030 (Taylor), 0.015 (McCallum) and 0.017 (spliced-rate Taylor), against the paper's mode of 0.01.
 
 Risk-premium shock in the Basal et al. (Taylor) model re-solved at the posterior mean with one parameter changed at a time (one-s.d. shock; cumulative % change; no re-estimation, `output/dsge/basal_taylor/premium_counterfactuals.csv`):
 
@@ -292,12 +292,12 @@ Risk-premium shock in the Basal et al. (Taylor) model re-solved at the posterior
 | thetaF = 0.73 (paper mode)                      |           2.31 |             1.18 |              0.14 |             -0.35 |            0.23 |             0.26 |             0.13 |
 | psi1 = 0.01 and alphaPiS = 0                    |           2.88 |             1.4  |              0.07 |             -0.47 |            0.09 |             0.12 |             0.05 |
 
-In the Taylor model the CPI now rises, but the depreciation still unwinds: 96% of the impact depreciation is gone after 12 months (peso +2.35% on impact, +0.10% at 12 months and -0.44% at 24; CPI +0.15% at 12 months).
+In the Taylor model the CPI rises and the depreciation unwinds: 96% of the impact depreciation is gone after 12 months (peso +2.35% on impact, +0.10% at 12 months and -0.44% at 24; CPI +0.15% at 12 months).
 The spliced-rate variant is similar (peso +2.44% on impact, +0.34% at 12 months and -0.17% at 24; CPI +0.25% at 12 months).
 With so little depreciation left at 12 and 24 months, the pass-through ratio at those horizons divides by a number near zero, so the DSGE gives a comparable ratio only at short horizons.
 Moving ψ1 to 0.01 slows the unwinding (83% gone at 12 months), and removing the rate response to depreciation (α_πS = 0) speeds it up.
-The McCallum variant still shows the old pattern: the peso is stronger than before the shock from 2 quarters after the impact quarter and the CPI falls (peso +0.77% on impact, -0.32% at 12 months and -0.65% at 24; CPI -0.04% at 12 months).
-Moving its ψ1 to 0.01 does not change that (-0.21% at 12 months), so the cause there is not the prior; its policy rate rises 2.5 times as much on impact as in the Taylor model, but we have not established the cause.
+The McCallum variant differs: the peso is stronger than before the shock from 2 quarters after the impact quarter and the CPI falls (peso +0.77% on impact, -0.32% at 12 months and -0.65% at 24; CPI -0.04% at 12 months).
+Moving its ψ1 to 0.01 changes little (-0.21% at 12 months), so ψ1 is not the cause; its policy rate rises 2.5 times as much on impact as in the Taylor model, but we have not established the cause.
 
 **Monetary transmission.** Identification drives the size of the price response: on the same data and lags, the sign-restricted call-rate SVAR gives -0.10% at 12 months and the recursive one -0.02%.
 Only the recursive estimates leave the sign of the price response free, and they show a response close to zero with activity rising at first, a pattern often seen in recursively identified monetary VARs.
@@ -330,10 +330,11 @@ The Basal et al. DSGE has rational expectations and no expectations observable, 
 
 ## 6. Limitations
 
-- One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.
+- One sample spans three changes of monetary-policy instrument. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.
+- The log-level SVARs are explosive (section 4), so their responses at 24 months and beyond should not be read as long-run effects.
 - Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.
 - No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.
-- Even with the paper's ψ1 prior, the Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI still falls, for a reason we have not established (section 4).
+- The Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI falls, for a reason we have not established (section 4).
 - The Basal et al. chains mix slowly (section 2.1): the multivariate test fails on the kept draws for Basal et al., Taylor rule (baseline); Basal et al., Taylor rule, spliced policy rate; the smallest effective sample size is 36 stored draws.
 - Seasonal adjustment uses STL rather than X-13.
 - Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation -0.02), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.

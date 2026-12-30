@@ -10,7 +10,7 @@
 \usepackage[font=small,labelfont=bf,labelsep=period]{caption}
 \usepackage{setspace}
 \usepackage{enumitem}
-\usepackage[section]{placeins}
+\usepackage[section,above,below]{placeins}
 \usepackage[round,authoryear]{natbib}
 \usepackage{xcolor}
 \definecolor{link}{HTML}{1F4E8C}
@@ -30,7 +30,7 @@
 \setcounter{topnumber}{3}\setcounter{totalnumber}{5}
 
 \title{\textbf{Uruguay Inflation Dynamics:\\ Pass-Through, Monetary Transmission, and Expectations}}
-\author{Nikhil Haksar}
+\author{Nikhil Haksar\thanks{This paper is an example of AI-enabled economic research; the appendix ``Use of AI tools and replication'' describes how. Code and results: \url{https://github.com/nhaksar/uruguay-inflation-dynamics}. The views expressed are the author's own and should not be attributed to any institution.}}
 \date{December 2026\\[4pt] \normalsize Preliminary draft}
 
 \begin{document}
@@ -40,7 +40,8 @@
 We estimate exchange-rate pass-through and monetary transmission in Uruguay since 2005 with three methods on a common dataset: a sign-restricted structural VAR, local projections, and a Bayesian DSGE model that follows \citet{basal2016}.
 After a risk-premium shock that depreciates the peso by 1\% on impact, the VAR puts consumer prices \V{cpi-svar-12}\% higher at 12 months and \V{cpi-svar-24}\% higher at 24 months; local projections give \V{cpi-lp-12}\% and \V{cpi-lp-24}\%.
 The conventional pass-through ratios nonetheless differ widely at 24 months (\V{pt-svar-24} against \V{pt-lp-24}), mainly because the two methods disagree about how long the depreciation lasts.
-A policy rate 1 percentage point higher lowers the price level after 12 months by \V{mon-svar-abs}\% in the sign-identified VAR and \V{mon-dsge-abs}\% in the DSGE, but by only \V{mon-chol-abs}\% under a recursive scheme that leaves the sign of the price response free.
+The VAR's higher ratio comes from estimating in log levels, where the system is explosive; in first differences the 24-month ratio is \V{dvar-pt-24}.
+An interest rate 1 percentage point higher on impact lowers the price level after 12 months by \V{mon-svar-abs}\% in the sign-identified VAR and \V{mon-dsge-abs}\% in the DSGE, but by only \V{mon-chol-abs}\% under a recursive scheme that leaves the sign of the price response free.
 Analysts' inflation expectations respond to both shocks.
 The DSGE results are provisional: the baseline chains fail a multivariate convergence test and the posterior is bimodal.
 
@@ -54,7 +55,8 @@ The DSGE results are provisional: the baseline chains fail a multivariate conver
 How much of a peso depreciation reaches Uruguayan consumer prices, and how much does monetary policy move them?
 The answers in the literature depend on the shock and on the method.
 \citet{gianelli2011} finds long-run pass-through close to one, with a speed that has fallen since the mid-1990s.
-\citet{zacheo2019} and \citet{cuitino2021} find that pass-through depends on the shock behind the depreciation and on the credibility of monetary policy.
+\citet{zacheo2019} and \citet{cuitino2021,cuitino2022} find that pass-through depends on the shock behind the depreciation and on the credibility of monetary policy.
+IMF staff have modelled the money-targeting regime \citep{portillo2015} and the role of wage indexation in inflation persistence \citep{rabanal2024}.
 We have not found a study that compares a DSGE model, a structural VAR (SVAR), and local projections (LPs) on the same Uruguayan data, so it is hard to tell whether published differences reflect the economy or the method.
 
 This paper makes that comparison for January 2005 to August 2026 (2005Q2 to 2026Q2 for the quarterly DSGE).
@@ -67,6 +69,7 @@ Per 1\% initial depreciation, the CPI is \V{cpi-svar-6}\% higher at 6 months, \V
 \item \textbf{Pass-through ratios diverge because the exchange-rate paths do.}
 At 24 months the ratio is \V{pt-svar-24} in the SVAR and \V{pt-lp-24} in the LPs.
 The exchange-rate path in the denominator accounts for \V{gap-fx-share-24}\% of that gap in logs.
+The log-level SVAR is explosive, and the same model in first differences gives a ratio of \V{dvar-pt-24}, so we do not treat the high SVAR ratio as an estimate of long-run pass-through.
 
 \item \textbf{The estimated effect of monetary policy depends on identification.}
 Estimates that impose or imply a falling price level give \V{mon-svar}\% to \V{mon-dsge}\% at 12 months.
@@ -115,7 +118,7 @@ Four choices matter for the results.
 \item \textbf{CPI components.}
 INE publishes core, tradable, and non-tradable CPI only from late 2022.
 We rebuild them back to 2005 from item-level indices.
-Where both exist, the rebuilt core index matches INE's official one to within 0.0015 \pp{} a month.
+Where both exist, the rebuilt core index matches INE's official one to within \V{core-gap} \pp{} a month.
 \item \textbf{Policy rate.}
 The BCU does not publish a downloadable history of the policy rate.
 The SVAR and LPs use the interbank call rate, which tracks the policy rate in interest-rate regimes; the DSGE uses the IMF's Treasury-bill yield.
@@ -210,6 +213,7 @@ Bands are 68\% unless stated: 16th to 84th percentiles for the SVAR and DSGE, an
 Table~\ref{tab:pt} compares pass-through ratios across methods.
 Every meaningful estimate is well below one at two years, but the range is wide.
 The sign-restricted SVAR rises from \V{pt-svar-6} at 6 months to \V{pt-svar-24} at 24 months, while the LP-IV estimate moves only from \V{pt-lp-6} to \V{pt-lp-24}.
+The SVAR's 24-month ratio should not be read as long-run pass-through: Section~\ref{sec:reconcile} shows that it comes from an explosive log-level specification.
 
 \begin{table}[!htbp]
 \centering
@@ -366,14 +370,27 @@ It means that prices stay up while the peso recovers part of its loss.
 For a policymaker asking what a given shock does to prices, the CPI response is the more stable number.
 
 In population, LPs and VARs estimate the same impulse responses when lag structures are unrestricted \citep{plagborg2021}, so the difference must come from the finite-sample specification.
-One candidate is the treatment of trends: the SVAR is estimated in log levels around a linear trend with three lags, which pulls the exchange rate back toward trend, whereas the LPs use differences and impose no such reversion.
-We have not tested this explanation.
+The SVAR's treatment of trends accounts for much of it.
+The SVAR is estimated in log levels around a linear trend with three lags, and its largest root is \V{root-base}: the estimated system is explosive.
+So are \V{explosive-base}\% of the bootstrap refits, and the point estimates of all \V{root-count} log-level specifications (largest roots \V{root-min} to \V{root-max}).
+Two consequences follow.
+
+First, the 24-month ratio is not specific to the risk-premium shock.
+At long horizons every response is governed by the largest root, so the ratio of prices to the exchange rate converges to a common value whatever the initial shock.
+At 24 months it is \V{ratio-sign-rp} for the risk-premium shock, \V{ratio-sign-mon} for the sign-restricted monetary shock, \V{ratio-chol-fx} for the recursive exchange-rate shock, and \V{ratio-chol-mon} for the recursive monetary shock; at 6 months the four range from \V{ratio6-min} to \V{ratio6-max}.
+The convergence also helps explain why the SVAR band is narrower at 24 months than at 12.
+
+Second, the gap depends on estimating in levels.
+We re-estimated the sign-restricted SVAR with prices, activity, and the exchange rate in monthly log changes and no trend, which gives a stable system (largest root \V{dvar-root}).
+The depreciation then persists, at \V{dvar-fx-24} times its initial size after 24 months, the CPI response is \V{dvar-cpi-24}\%, and the ratio is \V{dvar-pt-24} (68\% band \V{dvar-pt-band-24}), below the LP estimate of \V{pt-lp-24} and far below the \V{pt-svar-24} of the log-level SVAR.
+Differencing rules out a return to trend by construction, so this does not show that the depreciation is permanent.
+It shows that the high SVAR ratio comes from the log-level specification, and we do not read it as an estimate of long-run pass-through.
 
 \subsection{Robustness of the gap}
 
-The gap in ratios is not specific to one specification (Table~\ref{tab:robustness}).
-The SVAR median at 24 months ranges from \V{pt-svar-24-min} to \V{pt-svar-24-max} across five variants.
-On the LP side the instrument is weak at 12 and 24 months (effective $F$ of \V{pt-lp-f-12} and \V{pt-lp-f-24}), but the Anderson--Rubin set, which remains valid with a weak instrument, is \V{pt-lp-ar-24} at 24 months and excludes every SVAR median from the sign-restricted variants.
+Among log-level SVARs, the gap in ratios is not specific to one specification (Table~\ref{tab:robustness}).
+The SVAR median at 24 months ranges from \V{pt-svar-24-min} to \V{pt-svar-24-max} across five variants; only the first-difference SVAR removes it.
+On the LP side the instrument is weak at 12 and 24 months (effective $F$ of \V{pt-lp-f-12} and \V{pt-lp-f-24}), but the Anderson--Rubin set, which remains valid with a weak instrument, is \V{pt-lp-ar-24} at 24 months and lies below the median of every log-level sign-restricted variant.
 The exception is the LP that uses the recursive exchange-rate shock as its instrument: its first stage is weaker still, and its 24-month set is wide enough to include the SVAR values.
 This is not a formal test of equality, since both estimates use the same data and the LP bands ignore that the instrument is itself estimated.
 
@@ -438,8 +455,11 @@ We have not established why.
 
 \begin{itemize}
 \item \textbf{DSGE convergence.}
-Two of the three Basal et al.\ variants fail the multivariate convergence test, and the baseline posterior is bimodal (Appendix~\ref{app:convergence}).
+Two of the three Basal et al.\ variants fail the multivariate convergence test on the kept draws, all three fail it on the last stage alone, and the baseline posterior is bimodal (Appendix~\ref{app:convergence}).
 All DSGE bands are provisional.
+\item \textbf{SVAR stability.}
+Every log-level SVAR has a root above one, so its responses at 24 months and beyond are extrapolations that should not be read as long-run effects.
+The LP instruments are shocks from the same SVAR; they depend on its one-step-ahead residuals, not on its long-horizon dynamics.
 \item \textbf{Regime changes.}
 One sample covers three changes of operating instrument, and only the state splits allow parameters to differ.
 \item \textbf{Sign restrictions.}
@@ -451,7 +471,7 @@ The T-bill yield stands in for the policy rate and manufacturing for activity.
 Without a sovereign spread, country risk cannot be separated from other exchange-rate shocks.
 \item \textbf{Data construction.}
 Seasonal adjustment uses STL rather than X-13.
-Investment growth in the 2005-base and 2016-base national accounts is uncorrelated where they overlap ($-0.02$), so DSGE investment dynamics before 2016 rest on a series that was later revised substantially.
+Investment growth in the 2005-base and 2016-base national accounts is uncorrelated where they overlap (\V{gfcf-corr}), so DSGE investment dynamics before 2016 rest on a series that was later revised substantially.
 \item \textbf{Expectations.}
 The DSGE has rational expectations and no survey observable, so it cannot speak to the expectations channel.
 \end{itemize}
@@ -459,8 +479,9 @@ The DSGE has rational expectations and no survey observable, so it cannot speak 
 \section{Conclusion}
 
 On a common dataset, the SVAR and local projections agree more about prices than their pass-through ratios suggest.
-A risk-premium shock that depreciates the peso by 1\% on impact raises the CPI by roughly 0.15\% to 0.25\% within two years.
-The ratios differ because the methods disagree about the persistence of the depreciation, so studies that report a pass-through ratio should report the exchange-rate path next to it.
+A risk-premium shock that depreciates the peso by 1\% on impact raises the CPI by \V{cpi-lp-24}\% (LPs) to \V{cpi-svar-24}\% (SVAR) after two years.
+The ratios differ because the methods disagree about the persistence of the depreciation, and that disagreement traces to estimating the SVAR in log levels, where it is explosive.
+Studies that report a pass-through ratio should therefore report the exchange-rate path next to it, and check it against a stable specification.
 
 The evidence on monetary policy is weaker.
 A tightening lowers prices when the identification or the model says it should, and the effect is close to zero when the sign is left free.
@@ -473,6 +494,7 @@ For the DSGE, the priorities are to resolve the bimodal posterior with longer or
 \bibitem[Basal et~al.(2016)]{basal2016} Basal, J., Carballo, P., Cuiti\~no, F., Frache, S., Mourelle, J., Rodr\'iguez, H., Rodr\'iguez, V., and Vicente, L. (2016). Un modelo estoc\'astico de equilibrio general para la econom\'ia uruguaya. Documento de Trabajo 002-2016, Banco Central del Uruguay.
 \bibitem[Brooks and Gelman(1998)]{brooks1998} Brooks, S.~P. and Gelman, A. (1998). General methods for monitoring convergence of iterative simulations. \emph{Journal of Computational and Graphical Statistics}, 7(4): 434--455.
 \bibitem[Cuiti\~no et~al.(2021)]{cuitino2021} Cuiti\~no, F., Medina, J.~P., and Zacheo, L. (2021). Exchange rate pass-through conditional on shocks and monetary policy credibility: The case of Uruguay. Documento de Trabajo 008-2021, Banco Central del Uruguay.
+\bibitem[Cuiti\~no et~al.(2022)]{cuitino2022} Cuiti\~no, F., Medina, J.~P., and Zacheo, L. (2022). Conditional exchange rate pass-through and monetary policy credibility: Insights from Uruguay and Chile. \emph{Economic Modelling}, 114: 105926.
 \bibitem[Fry and Pagan(2011)]{fry2011} Fry, R. and Pagan, A. (2011). Sign restrictions in structural vector autoregressions: A critical review. \emph{Journal of Economic Literature}, 49(4): 938--960.
 \bibitem[Gal\'i and Monacelli(2005)]{gali2005} Gal\'i, J. and Monacelli, T. (2005). Monetary policy and exchange rate volatility in a small open economy. \emph{Review of Economic Studies}, 72(3): 707--734.
 \bibitem[Gianelli(2011)]{gianelli2011} Gianelli, D. (2011). El traspaso de tipo de cambio a precios en Uruguay. Documento de Trabajo 008-2011, Banco Central del Uruguay.
@@ -480,6 +502,8 @@ For the DSGE, the priorities are to resolve the bimodal posterior with longer or
 \bibitem[Montiel~Olea and Pflueger(2013)]{montiel2013} Montiel Olea, J.~L. and Pflueger, C. (2013). A robust test for weak instruments. \emph{Journal of Business \& Economic Statistics}, 31(3): 358--369.
 \bibitem[Newey and West(1987)]{newey1987} Newey, W.~K. and West, K.~D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. \emph{Econometrica}, 55(3): 703--708.
 \bibitem[Plagborg-M{\o}ller and Wolf(2021)]{plagborg2021} Plagborg-M{\o}ller, M. and Wolf, C.~K. (2021). Local projections and VARs estimate the same impulse responses. \emph{Econometrica}, 89(2): 955--980.
+\bibitem[Portillo and Ustyugova(2015)]{portillo2015} Portillo, R. and Ustyugova, Y. (2015). A model for monetary policy analysis in Uruguay. IMF Working Paper 15/170, International Monetary Fund.
+\bibitem[Rabanal and Sbrancia(2024)]{rabanal2024} Rabanal, P. and Sbrancia, M.~B. (2024). Examining price-wage dynamics in a small open economy: The case of Uruguay. IMF Working Paper 24/105, International Monetary Fund.
 \bibitem[Rubio-Ram\'irez et~al.(2010)]{rubio2010} Rubio-Ram\'irez, J.~F., Waggoner, D.~F., and Zha, T. (2010). Structural vector autoregressions: Theory of identification and algorithms for inference. \emph{Review of Economic Studies}, 77(2): 665--696.
 \bibitem[Zacheo and G\"uenaga(2019)]{zacheo2019} Zacheo, L. and G\"uenaga, M. (2019). Traspaso de tipo de cambio a precios y relaci\'on con la credibilidad de la pol\'itica monetaria. Documento de Trabajo 003-2019, Banco Central del Uruguay.
 \end{thebibliography}
@@ -501,17 +525,19 @@ For the DSGE, the priorities are to resolve the bimodal posterior with longer or
 \item \textbf{Policy rate.} The Treasury-bill yield replaces the 30-day rate on BCU bills, and the US policy rate replaces LIBOR.
 \item \textbf{Measurement error.} Calibrated at 10\% of each domestic observable's sample variance.
 \item \textbf{Mark-up shocks.} They multiply real marginal cost, so their standard deviations are not comparable with the original.
-\item \textbf{Premium elasticity.} An initial estimation used a prior mean of 0.5 for $\psi_1$, 100 times the original 0.005, and implied that prices fell after a depreciation. All results here use the original prior.
 \end{itemize}
 
 \subsection{Convergence}\label{app:convergence}
 
 We find the posterior mode numerically and then run random-walk Metropolis--Hastings with two chains.
 The Basal et al.\ variants use three stages (100,000, 150,000, and 150,000 draws per chain), each with a proposal covariance taken from the one before; the first stage is burn-in.
+The burn-in and the last-stage proposal scales were fixed before these chains ran.
 Convergence is assessed with the potential scale reduction factor (PSRF) and its multivariate version \citep[MPSRF;][]{brooks1998}, with a threshold of 1.1.
 
 Every parameter passes the univariate test, but the MPSRF is \V{mpsrf-taylor} for the baseline and \V{mpsrf-splice} for the spliced-rate variant (Table~\ref{tab:convergence}).
 The smallest effective sample size in the baseline is \V{ess-taylor}.
+On the last stage alone the MPSRF exceeds the threshold in all three Basal et al.\ variants (\V{mpsrf3-min} to \V{mpsrf3-max}), so the McCallum variant's pass depends on keeping the second stage.
+Last-stage acceptance rates in the two failing variants (\V{accept-min} to \V{accept-max}) are below the 0.25 we aimed for, which slows mixing.
 
 \begin{table}[!htbp]
 \centering
@@ -627,5 +653,18 @@ Imposed sign, with the posterior-mean impact response of the estimated Gal\'i--M
 \emph{Notes:} OLS local projections with 68\% Newey--West bands. See Table~\ref{tab:states}.
 \end{minipage}
 \end{figure}
+
+\clearpage
+\section{Use of AI tools and replication}\label{app:ai}
+
+\textbf{AI tools.}
+AI tools were used to write and check the code, to search for and summarize the literature, and to draft and edit the text.
+The author is responsible for the content, including any errors.
+
+\textbf{Replication.}
+Scripts download every series from its original source, build the dataset, estimate the models, and write each table, figure, and in-text result.
+The estimated numbers in the text are read from the saved model output when the paper is built, not typed in by hand; a missing number stops the build.
+The code and saved results are at \url{https://github.com/nhaksar/uruguay-inflation-dynamics}.
+The raw data are not redistributed, and the sources revise them, so a new download can give slightly different values.
 
 \end{document}

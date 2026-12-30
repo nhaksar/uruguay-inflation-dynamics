@@ -6,20 +6,20 @@ Basal, J., Carballo, P., Cuitiño, F., Frache, S., Mourelle, J., Rodríguez, H.,
 - RePEc: `RePEc:bku:doctra:2016002`
 - Page numbers below are the paper's own (they match the PDF page index).
 
-## Does the paper match the brief?
+## How the paper compares with this project
 
-Yes on identity: same title, same eight authors, same series number. The substance also matches: a Bayesian, estimated New Keynesian DSGE model for a small open economy, solved and estimated in Dynare.
+The paper is a Bayesian, estimated New Keynesian DSGE model for a small open economy, solved and estimated in Dynare.
 
-Points where the paper is narrower than, or different from, what the goal assumes:
+Points where the paper is narrower than, or different from, this project's scope:
 
-1. **Two policy-rule variants.** The paper estimates the model twice on the same sample: once with a Taylor rule on the interest rate, once with a McCallum-type money-growth rule (M1'). Each variant gets its own money-demand block. The goal names one DSGE, so I have to pick one variant or run both.
-2. **Sample and frequency.** Quarterly data, 2005Q2–2014Q4, 39 observations. The goal's sample (2005 onward) runs through the 2013–2020 aggregates regime and the TPM regime that began in September 2020.
+1. **Two policy-rule variants.** The paper estimates the model twice on the same sample: once with a Taylor rule on the interest rate, once with a McCallum-type money-growth rule (M1'). Each variant gets its own money-demand block. This project estimates both.
+2. **Sample and frequency.** Quarterly data, 2005Q2–2014Q4, 39 observations. This project's sample (2005 onward) runs through the 2013–2020 aggregates regime and the TPM regime that began in September 2020.
 3. **Policy rate observable.** The paper uses the 30-day peso LRM rate (Letras de Regulación Monetaria), not the call rate or TPM.
 4. **Observables built by BCU staff.** Several of the 24 observables come from internal BCU aggregations: the H/F/CL/FVA CPI splits, "relevant" foreign GDP, "relevant" international prices, and commodity export price indices. These may not be downloadable.
-5. **No expectations block.** Inflation expectations are not an observable and have no equation. The "role of expectations" part of the goal has to come from the SVAR, the LPs, or an extension.
-6. **"Commodity" and "cost-push" shocks.** Commodity shocks enter as AR(1) endowment and price shocks for two sectors: Co (pulp, rice, soy, wheat) and CL (meat and dairy). Cost-push shocks are the mark-up shocks `eos_H`, `eos_F` and `eos_CL`. The goal's five IRF shocks all map onto shocks in the model:
+5. **No expectations block.** Inflation expectations are not an observable and have no equation. This project studies expectations with the local projections instead.
+6. **"Commodity" and "cost-push" shocks.** Commodity shocks enter as AR(1) endowment and price shocks for two sectors: Co (pulp, rice, soy, wheat) and CL (meat and dairy). Cost-push shocks are the mark-up shocks `eos_H`, `eos_F` and `eos_CL`. This project's five IRF shocks all map onto shocks in the model:
 
-| Goal shock | Paper shock |
+| This project | Paper shock |
 |---|---|
 | monetary | `eps_eR` (Taylor), `eps_eR`/ΔM1' (McCallum) |
 | risk premium | `eps_zeta` (country risk), `eps_zeta2` (exchange rate) |

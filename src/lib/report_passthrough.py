@@ -76,6 +76,38 @@ def weak_iv_sentence(first_stage: dict[int, float]) -> str:
             f"so at {' and '.join(str(m) for m in weak)} months the Anderson-Rubin set is the interval to rely on.")
 
 
+def stability_lines() -> list[str]:
+    """Report the largest root of each log-level SVAR and what the first-difference SVAR gives instead."""
+    roots = pd.read_csv(SVAR / "stability.csv").set_index("specification")
+    changes = pd.read_csv(SVAR / "differenced_var.csv").set_index(["measure", "horizon"])
+    explosive = int((roots.largest_root > 1).sum())
+    ratio = changes.loc["ratio"]
+    medians = ", ".join(f"{ratio.at[m, 'median']:.2f}" for m in MONTHS)
+    return [
+        f"**{explosive} of {len(roots)} log-level SVARs are explosive** (largest root {roots.largest_root.min():.3f} to "
+        f"{roots.largest_root.max():.3f}; in the baseline {roots.at['baseline', 'explosive_share']:.0%} of bootstrap refits "
+        "have a root above 1; `output/svar/stability.csv`), so their long-horizon responses are extrapolations.",
+        "The same sign-restricted SVAR in first differences without a trend gives pass-through of "
+        f"{medians} at 6, 12 and 24 months "
+        f"(68% band at 24 months {ratio.at[24, 'p16']:.2f} to {ratio.at[24, 'p84']:.2f}), a CPI response of "
+        f"{changes.at[('cpi', 24), 'median']:.2f}% and a depreciation of {changes.at[('fx', 24), 'median']:.2f}% at 24 months "
+        "(`output/svar/differenced_var.csv`). Differencing rules out a return to trend by construction.",
+    ]
+
+
+def shock_ratio_sentence() -> str:
+    """Say whether the SVAR ratio still depends on the shock at 24 months, from the baseline ratios of all four shocks."""
+    ratios = pd.read_csv(SVAR / "baseline" / "pass_through.csv").pivot_table(
+        index="horizon", columns=["identification", "shock"], values="median")
+    early, late = ratios.loc[6], ratios.loc[24]
+    spread = (f"the CPI-to-exchange-rate ratio runs from {early.min():.2f} to {early.max():.2f} across the four identified "
+              f"shocks at 6 months and from {late.min():.2f} to {late.max():.2f} at 24")
+    if late.max() - late.min() < 0.5 * (early.max() - early.min()):
+        return (f"In the baseline SVAR {spread}: long-horizon responses share the same persistent roots, so the 24-month "
+                "ratio says little about any particular shock.")
+    return f"In the baseline SVAR {spread}, so the ratio still depends on the shock at 24 months."
+
+
 def svar_lp_paragraph(f: dict) -> list[str]:
     svar = f["svar_ptdf"]
     lp = {m: lp_row("cpi", "pt_rp_iv", m) for m in MONTHS}
@@ -106,5 +138,7 @@ def svar_lp_paragraph(f: dict) -> list[str]:
         f"The SVAR also extrapolates both paths with {f['svar_meta']['lag_choice']['aic']} lags of monthly dynamics in "
         "levels, whereas each LP horizon is estimated directly; long-horizon responses from a short-lag VAR in levels are "
         "fragile, as the wider BIC-lag and T-bill bands in the table show.",
+        *stability_lines(),
+        shock_ratio_sentence(),
         "",
     ]

@@ -8,7 +8,7 @@ from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
 from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
 from lib.lp_tools import anderson_rubin_set, iv_hac, projection
-from lib.var_tools import bootstrap_samples, companion_irf, fevd, fit_block_var, match_signs
+from lib.var_tools import bootstrap_samples, companion_irf, fevd, fit_block_var, largest_root, match_signs
 
 
 @pytest.mark.parametrize("label, expected", [
@@ -43,6 +43,11 @@ def test_chain_should_preserve_growth_rates_across_bases():
 def test_companion_irf_should_follow_ar1_decay():
     irf = companion_irf(np.array([[0.5]]), np.array([[1.0]]), 3)
     assert irf[:, 0, 0] == pytest.approx([1.0, 0.5, 0.25, 0.125])
+
+
+def test_largest_root_should_match_a_known_var2():
+    # y_t = 1.5 y_{t-1} - 0.56 y_{t-2} has roots 0.8 and 0.7
+    assert largest_root(np.array([[1.5, -0.56]])) == pytest.approx(0.8)
 
 
 def test_fevd_shares_should_sum_to_one():

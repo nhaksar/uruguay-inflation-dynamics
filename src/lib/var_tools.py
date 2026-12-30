@@ -97,6 +97,15 @@ def companion_irf(coefs: np.ndarray, impact: np.ndarray, horizon: int) -> np.nda
     return out
 
 
+def largest_root(coefs: np.ndarray) -> float:
+    """Modulus of the largest root of the companion matrix; above 1 the VAR is explosive."""
+    n, width = coefs.shape
+    companion = np.zeros((width, width))
+    companion[:n] = coefs
+    companion[n:, :width - n] = np.eye(width - n)
+    return float(np.abs(np.linalg.eigvals(companion)).max())
+
+
 def cholesky_impact(sigma: np.ndarray) -> np.ndarray:
     return np.linalg.cholesky(sigma)
 

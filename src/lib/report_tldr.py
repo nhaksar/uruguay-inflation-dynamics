@@ -21,7 +21,8 @@ def pass_through_bullet(f: dict) -> list[str]:
            f"24 months is [{ar.loc[('pt_rp_iv', 24), 'low']:.2f}, {ar.loc[('pt_rp_iv', 24), 'high']:.2f}])." if weak else "."),
         f"  The SVAR's own ratio ({svar.at[6, 'median']:.2f}, {svar.at[12, 'median']:.2f}, {svar.at[24, 'median']:.2f}) rises "
         f"mostly because the depreciation fades to {svar.at[24, 'fx_median']:.2f} of its impact size by 24 months, and the "
-        f"24-month ratio ranges from {min(medians24):.2f} to {max(medians24):.2f} across specifications (section 4).",
+        f"24-month ratio ranges from {min(medians24):.2f} to {max(medians24):.2f} across log-level specifications; "
+        "the log-level SVARs are explosive, and in first differences the ratio stays below the local projections (section 4).",
     ]
 
 

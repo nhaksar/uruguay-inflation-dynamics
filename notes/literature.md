@@ -1,6 +1,6 @@
 # Literature on Uruguay inflation
 
-One line per paper. "n/r" means the abstract or landing page doesn't report it; I haven't read the full text. I list covariates only where the abstract names them. Sources were checked on 2026-11-29 against IDEAS/RePEc (`bku/doctra` = BCU Documentos de Trabajo, `ude/wpaper` = dECON-FCS-UdelaR), the IMF landing pages and the BCU studies pages.
+One line per paper. "n/r" means the abstract or landing page doesn't report it; the full text was not consulted for that entry. Covariates are listed only where the abstract names them. Sources were checked on 2026-11-29 against IDEAS/RePEc (`bku/doctra` = BCU Documentos de Trabajo, `ude/wpaper` = dECON-FCS-UdelaR), the IMF landing pages and the BCU studies pages.
 
 A search found no indexed CINVE working papers on inflation or pass-through. CINVE publishes monthly *Informe de Inflación* forecasting reports rather than econometric papers, so it gets an entry below as a forecasting source, not as estimated results.
 
@@ -56,5 +56,5 @@ A search found no indexed CINVE working papers on inflation or pass-through. CIN
 
 ## Gaps this project fills
 
-- No paper I found compares DSGE, SVAR and LP pass-through on the same data. Pass-through estimates differ by shock (Zacheo and Güenaga 2019; Cuitiño, Medina and Zacheo 2021), which suggests different identifications will disagree.
+- No paper found so far compares DSGE, SVAR and LP pass-through on the same data. Pass-through estimates differ by shock (Zacheo and Güenaga 2019; Cuitiño, Medina and Zacheo 2021), which suggests different identifications will disagree.
 - Most DSGE work stops before 2018. The Sept-2020 switch back to a rate instrument (TPM) and the 2022–2024 disinflation are largely unstudied in a structural VAR/LP setting.

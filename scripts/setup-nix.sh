@@ -54,6 +54,35 @@ load_nix() {
   PATH=$PATH:$HOME/.nix-profile/bin:${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin
 }
 
+# The servers this machine's Nix downloads prebuilt packages from.
+caches() {
+  local list
+  list=$("${NIX[@]}" config show substituters 2>/dev/null) || list=
+  echo "${list:-https://cache.nixos.org/}"
+}
+
+# Print exactly what nix_add would install, and from where.
+describe_package() {
+  local version rev
+  rev=$(grep -A 12 '"nixpkgs": {' flake.lock | sed -n 's/.*"rev": "\(.*\)".*/\1/p')
+  if [ "$LISTED" = no ]; then
+    echo "Reading the package list this repo pins, from https://github.com/NixOS/nixpkgs"
+    LISTED=yes
+  fi
+  version=$("${NIX[@]}" eval --raw --inputs-from . "nixpkgs#$1.version" 2>/dev/null) ||
+    die "Could not read the package list. Check your internet connection and rerun this."
+  cat <<TEXT
+
+This will install:
+  What:   $1 $version ($2)
+  From:   $(caches)
+  Recipe: github.com/NixOS/nixpkgs, commit ${rev:0:12} (pinned in flake.lock)
+  Where:  your own Nix profile. To remove it: nix profile remove $1
+
+TEXT
+}
+LISTED=no
+
 nix_add() {
   local verb=add
   "${NIX[@]}" profile add --help >/dev/null 2>&1 || verb=install # the name before Nix 2.30
@@ -155,7 +184,7 @@ show_state() {
 
 # ---------------- Nix ----------------
 install_nix() {
-  local choice url name installer
+  local choice url name installer release
   # Either kind of Nix works here, so an existing one is kept.
   ! have nix || return 0
   step "Nix"
@@ -177,8 +206,8 @@ flake.lock, so you get the same packages either way.
 
   2) Upstream Nix
      The original, made by the NixOS community project. New features arrive
-     later, and flakes are still labelled experimental, although its installer
-     switches them on.
+     later, and flakes are still labelled experimental, so its installer asks
+     whether to enable them. Say yes.
      Pick it if you want the community's own release with no company involved.
 
 The author of this repo prefers Determinate Nix, so it is the default.
@@ -202,12 +231,22 @@ On WSL2, turn it on and rerun this: https://learn.microsoft.com/windows/wsl/syst
   have curl || die "Please install curl first, then rerun this."
   if [ "$name" = "Determinate Nix" ]; then ask_telemetry; fi
 
-  echo
-  echo "Next, the $name installer lists what it will change, then asks you to confirm."
-  echo "It needs your password, because Nix lives in /nix."
-  echo "Installer: $url"
   installer=$(mktemp) # in the system's temp folder, which cleans itself
   curl --proto '=https' --tlsv1.2 -fsSL "$url" -o "$installer" || die "Could not download $url"
+  # The script at $url only downloads the real installer. This is the address it uses.
+  release=$(sed -n 's/^NIX_INSTALLER_BINARY_ROOT=.*:-\(https:[^}]*\)}.*/\1/p' "$installer")
+  cat <<TEXT
+
+This will install:
+  What:   $name${release:+, release ${release##*/}}
+  From:   ${release:-$url}
+          (through the install script at $url)
+  Where:  /nix, plus a background service, build users, and settings in /etc
+
+The installer now downloads itself, lists every change, and asks you to confirm
+before it makes any. It needs your password, because /nix belongs to the system.
+
+TEXT
   sh "$installer" install || die "Nix was not installed. Rerun this when you are ready."
 
   if [ "$TELEMETRY" = off ]; then keep_telemetry_off; fi
@@ -315,7 +354,8 @@ when you leave. Without it, you would run `nix develop` each time.
 
 TEXT
   if ! have direnv; then
-    confirm "Install direnv with Nix?" || die "Stopped. You can still enter the environment with:
+    describe_package direnv https://direnv.net
+    confirm "Install direnv?" || die "Stopped. You can still enter the environment with:
   nix --extra-experimental-features 'nix-command flakes' develop"
     nix_add direnv
   fi
@@ -348,7 +388,9 @@ nix-direnv is an add-on that makes direnv remember the environment. After the
 first load, cd is nearly instant, and Nix's cleanup won't delete the tools.
 
 TEXT
-  if confirm "Install nix-direnv with Nix, and turn it on in $NIX_DIRENV_LIB?"; then
+  describe_package nix-direnv https://github.com/nix-community/nix-direnv
+  echo "It is turned on by a small new file: $NIX_DIRENV_LIB"
+  if confirm "Install nix-direnv?"; then
     nix_add nix-direnv
     mkdir -p "$DIRENV_DIR/lib"
     cat >"$NIX_DIRENV_LIB" <<'LIB'
@@ -424,10 +466,42 @@ TEXT
   direnv allow .
 }
 
+# Print what the environment holds, read from flake.nix itself so that it cannot go out of date.
+describe_environment() {
+  local system shell tools total
+  system=$(uname -m | sed 's/arm64/aarch64/')-$(uname -s | tr '[:upper:]' '[:lower:]')
+  shell=.#devShells.$system.default
+  echo "Working out what this needs..."
+  tools=$("${NIX[@]}" eval --raw "$shell" --apply \
+    'd: builtins.concatStringsSep "\n" (map (p: "  " + p.name) d.nativeBuildInputs)' 2>/dev/null) ||
+    die "Could not read flake.nix's environment. Check your internet connection and rerun this."
+  total=$("${NIX[@]}" build --dry-run "$shell" 2>&1) || die "$total"
+  cat <<TEXT
+
+This will install, in /nix only:
+$tools
+
+Compiled on your machine, from source:
+  Dynare, from $(source_url "$system" dynare)
+  SLICOT, a library Dynare needs, from $(source_url "$system" slicot)
+
+Everything else is downloaded ready-made from:
+  $(caches)
+$(sed -n 's/.*will be fetched (\(.*\)):.*/  In total, with the libraries these need: \1/p' <<<"$total")
+
+For the full list, run: nix build --dry-run $shell
+Later, the first \`make\` command also downloads the Python packages listed in
+uv.lock from https://pypi.org, into .venv in this folder.
+
+TEXT
+}
+source_url() { "${NIX[@]}" eval --raw ".#packages.$1.$2.src.url" 2>/dev/null; }
+
 load_environment() {
   if ! trust_done || load_done; then return; fi
   step "Build the environment"
-  echo "The first load downloads Octave and Python and builds Dynare, which takes a while."
+  describe_environment
+  echo "The first build takes a while."
   if confirm "Do it now?"; then
     # Check a variable that flake.nix sets: when the build fails, nix-direnv still exits with success.
     # shellcheck disable=SC2016

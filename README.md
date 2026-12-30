@@ -77,3 +77,16 @@ The DSGE stage is the slow one: four models are estimated by Metropolis-Hastings
 - Every number in `report/report.md` is read from a file in `output/` written by a script.
 - Download and estimation failures stop the build. Failed MCMC diagnostics do not stop it; they are reported as failed.
 - No series is interpolated. Missing values stay missing (the DSGE's Kalman filter skips them).
+
+## License
+
+| What | License |
+|---|---|
+| Code: `src/`, `dynare/`, `nix/`, `config/`, `tests/` and the build files | [MIT](LICENSE) |
+| Paper, figures, results and notes: `report/`, `output/`, `notes/` and the READMEs | [CC BY 4.0](LICENSE-CC-BY-4.0) |
+
+Third-party material keeps its own terms:
+
+- **Data.** The series that `make download` fetches belong to their sources (listed in `config/sources.yaml`), and neither license covers them.
+- **Dynare patch.** `nix/dynare-clang-openmp.patch` comes from Homebrew and changes Dynare's code, which is [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html). MIT does not cover it.
+- **Certificates.** `config/certs/` holds public certificates issued by their certificate authorities.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Guided setup of Nix, direnv and nix-direnv for this repo. Run it with `make nix`.
-# It asks before every change, and it is safe to rerun: steps that are already done are skipped.
+# It asks before every change. It is safe to rerun, also after stopping halfway: each step looks at the
+# machine's current state, and is skipped when it is already done.
 # Written for bash 3.2, the version macOS ships.
 set -euo pipefail
 
@@ -8,12 +9,22 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 DETERMINATE_URL=https://install.determinate.systems/nix
 UPSTREAM_URL=https://channels.nixos.org/nix-latest/nix-installer
+TELEMETRY_VAR=DETSYS_IDS_TELEMETRY
+# Not under /etc/systemd/system: the installer refuses to run when it finds a nix-daemon.service.d there.
+LINUX_DROPIN=/usr/local/lib/systemd/system/nix-daemon.service.d/telemetry.conf
+MAC_SERVICE=/Library/LaunchDaemons/systems.determinate.nix-daemon.plist
 DIRENV_DIR=${DIRENV_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/direnv}
+NIX_DIRENV_LIB=$DIRENV_DIR/lib/nix-direnv.sh
+DIRENV_TOML=$DIRENV_DIR/direnv.toml
+# direnv reads the older config.toml only when direnv.toml does not exist, so don't create one beside it.
+if [ ! -e "$DIRENV_TOML" ] && [ -e "$DIRENV_DIR/config.toml" ]; then DIRENV_TOML=$DIRENV_DIR/config.toml; fi
 # Some Nix versions still need these switched on; the flag is harmless on the others.
 NIX=(nix --extra-experimental-features "nix-command flakes")
 
 if [ -t 1 ]; then BOLD=$'\033[1m' RESET=$'\033[0m'; else BOLD='' RESET=''; fi
 
+# Changing Determinate Nix's service needs root.
+as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 step() { printf '\n%s%s%s\n\n' "$BOLD" "$*" "$RESET"; }
 die() { printf '\n%s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -61,15 +72,93 @@ check_system() {
   esac
 }
 
-# ---------------- 1. Nix ----------------
+# ---------------- current state ----------------
+# Where direnv's hook and the telemetry setting go. RC is empty for a shell this script does not know.
+find_shell_rc() {
+  SHELL_NAME=$(basename "${SHELL:-unknown}")
+  case $SHELL_NAME in
+    zsh) RC=${ZDOTDIR:-$HOME}/.zshrc ;;
+    fish) RC=${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish ;;
+    bash)
+      RC=$HOME/.bashrc
+      # Terminals on macOS open login shells, which read only the first of these files.
+      if [ "$(uname -s)" = Darwin ]; then
+        for RC in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" "$HOME/.bash_profile"; do
+          [ ! -e "$RC" ] || break
+        done
+      fi ;;
+    *) RC='' ;;
+  esac
+}
+
+is_determinate() { [[ $(nix --version 2>/dev/null) == *Determinate* ]]; }
+
+# Two things report: the background service, and the commands you run. Each needs the setting.
+service_telemetry_off() {
+  if [ "$(uname -s)" = Darwin ]; then
+    [ "$(/usr/libexec/PlistBuddy -c "Print :EnvironmentVariables:$TELEMETRY_VAR" "$MAC_SERVICE" 2>/dev/null)" = disabled ]
+  else
+    grep -qs "$TELEMETRY_VAR=disabled" "$LINUX_DROPIN" ||
+      systemctl show nix-daemon.service -p Environment 2>/dev/null | grep -q "$TELEMETRY_VAR=disabled"
+  fi
+}
+shell_telemetry_off() {
+  [ "${DETSYS_IDS_TELEMETRY:-}" = disabled ] ||
+    { [ -n "$RC" ] && grep -Eqs "^[^#]*${TELEMETRY_VAR}[= ]\"?disabled" "$RC"; }
+}
+telemetry_off() { service_telemetry_off && shell_telemetry_off; }
+
+# The second pattern is the direnv plugin of Oh My Zsh.
+hook_done() { [ -n "$RC" ] && grep -Eqs '^[^#]*(direnv hook|plugins=\(.*direnv)' "$RC"; }
+
+nix_direnv_done() {
+  local profile
+  if [ -e "$NIX_DIRENV_LIB" ]; then
+    # Our own file only helps while the package it loads is still installed.
+    for profile in "$HOME/.nix-profile" "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile"; do
+      [ ! -f "$profile/share/nix-direnv/direnvrc" ] || return 0
+    done
+  fi
+  [ -e "$DIRENV_DIR/lib/hm-nix-direnv.sh" ] ||
+    grep -qs nix-direnv "$DIRENV_DIR/direnvrc" "$HOME/.direnvrc" /etc/direnv/direnvrc
+}
+
+quiet_done() { grep -Eqs '^[[:space:]]*hide_env_diff[[:space:]]*=[[:space:]]*true' "$DIRENV_TOML"; }
+
+trust_done() { have direnv && direnv status 2>/dev/null | grep -Eq '^Found RC allowed (0|true)$'; }
+
+# nix-direnv saves the environment here, and rebuilds it when one of these files is newer.
+load_done() {
+  local saved
+  for saved in .direnv/flake-profile-*.rc; do
+    if [ "$saved" -nt flake.nix ] && [ "$saved" -nt flake.lock ] && [ "$saved" -nt .envrc ]; then return 0; fi
+  done
+  return 1
+}
+
+all_done=yes
+report() { # report LABEL CHECK
+  if "$2"; then printf '  [done]  %s\n' "$1"; else printf '  [to do] %s\n' "$1"; all_done=no; fi
+}
+
+show_state() {
+  step "What is already set up"
+  if have nix; then report "Nix: $(nix --version)" true; else report "Nix" false; fi
+  if is_determinate; then report "Determinate's telemetry turned off (optional)" telemetry_off; fi
+  if have direnv; then report "direnv: $(direnv version)" true; else report "direnv" false; fi
+  report "direnv connected to your shell ($SHELL_NAME)" hook_done
+  report "nix-direnv" nix_direnv_done
+  report "direnv's long output turned off" quiet_done
+  report "this repo trusted" trust_done
+  report "environment built" load_done
+}
+
+# ---------------- Nix ----------------
 install_nix() {
   local choice url name installer
-  step "Step 1 of 5: Nix"
-  if have nix; then
-    echo "Already installed: $(nix --version). Keeping it; either kind of Nix works here."
-    return
-  fi
-
+  # Either kind of Nix works here, so an existing one is kept.
+  ! have nix || return 0
+  step "Nix"
   cat <<'TEXT'
 Nix is a package manager. This repo uses it to give everyone the same versions
 of Octave, Dynare and Python, without touching the ones already on your system.
@@ -83,8 +172,8 @@ flake.lock, so you get the same packages either way.
      this repo uses, as stable.
      Pick it for speed and extra features, and if you are happy to rely on a
      company's build of Nix.
-     Its installer sends diagnostics to the company by default. To turn that
-     off, stop here and run: NIX_INSTALLER_DIAGNOSTIC_ENDPOINT="" make nix
+     It sends usage data and crash reports to the company by default. If you
+     pick it, the next question offers to turn that off.
 
   2) Upstream Nix
      The original, made by the NixOS community project. New features arrive
@@ -111,6 +200,7 @@ TEXT
 On WSL2, turn it on and rerun this: https://learn.microsoft.com/windows/wsl/systemd"
   fi
   have curl || die "Please install curl first, then rerun this."
+  if [ "$name" = "Determinate Nix" ]; then ask_telemetry; fi
 
   echo
   echo "Next, the $name installer lists what it will change, then asks you to confirm."
@@ -120,83 +210,148 @@ On WSL2, turn it on and rerun this: https://learn.microsoft.com/windows/wsl/syst
   curl --proto '=https' --tlsv1.2 -fsSL "$url" -o "$installer" || die "Could not download $url"
   sh "$installer" install || die "Nix was not installed. Rerun this when you are ready."
 
+  if [ "$TELEMETRY" = off ]; then keep_telemetry_off; fi
+
   load_nix
   have nix || die "Nix is installed. Open a new terminal and rerun this to continue."
   echo "Installed: $(nix --version)"
 }
 
-# ---------------- 2. direnv ----------------
+# ---------------- Determinate's telemetry ----------------
+TELEMETRY=on
+
+ask_telemetry() {
+  step "Determinate's telemetry"
+  cat <<'TEXT'
+Determinate Nix reports to Determinate Systems by default: details of the
+install, your system (such as its version, processor, memory, language and time
+zone), which features are in use, and crash reports.
+Turning it off covers the installer and the installed Nix. Features that
+Determinate rolls out gradually may then stay off.
+Details: https://docs.determinate.systems/guides/telemetry/
+
+TEXT
+  if ! confirm "Turn telemetry off?"; then
+    echo "Leaving it on. Rerun \`make nix\` if you change your mind."
+    return
+  fi
+  TELEMETRY=off
+  export DETSYS_IDS_TELEMETRY=disabled NIX_INSTALLER_DIAGNOSTIC_ENDPOINT=""
+  [ "$FRESH_NIX" = yes ] || return 0
+  # The installer starts Nix's service itself, so give the service the setting before that.
+  if [ "$(uname -s)" = Darwin ]; then
+    as_root launchctl setenv "$TELEMETRY_VAR" disabled || true # lasts until a restart; see below
+  else
+    linux_service_telemetry_off
+  fi
+}
+
+linux_service_telemetry_off() {
+  # shellcheck disable=SC2016
+  as_root mkdir -p "$(dirname "$LINUX_DROPIN")" &&
+    printf '# Written by `make nix` in uruguay-inflation-dynamics.\n[Service]\nEnvironment=%s=disabled\n' "$TELEMETRY_VAR" |
+    as_root tee "$LINUX_DROPIN" >/dev/null
+}
+
+mac_service_telemetry_off() {
+  local try
+  # Adding the dictionary fails when it exists, and deleting the entry fails when it doesn't. Both are fine.
+  as_root /usr/libexec/PlistBuddy -c "Add :EnvironmentVariables dict" "$MAC_SERVICE" >/dev/null 2>&1 || true
+  as_root /usr/libexec/PlistBuddy -c "Delete :EnvironmentVariables:$TELEMETRY_VAR" "$MAC_SERVICE" >/dev/null 2>&1 || true
+  as_root /usr/libexec/PlistBuddy -c "Add :EnvironmentVariables:$TELEMETRY_VAR string disabled" "$MAC_SERVICE" || return 1
+  as_root launchctl bootout system "$MAC_SERVICE" 2>/dev/null || true
+  # Stopping takes a moment, and starting fails until it has finished.
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    if as_root launchctl bootstrap system "$MAC_SERVICE" 2>/dev/null; then return 0; fi
+    sleep 1
+  done
+  echo "Nix's service did not restart after $try tries. Restart your Mac to start it."
+}
+
+# Make the choice last, for the service and for new terminals.
+keep_telemetry_off() {
+  local line="export $TELEMETRY_VAR=disabled"
+  if ! service_telemetry_off; then
+    if [ "$(uname -s)" = Darwin ]; then
+      mac_service_telemetry_off
+    else
+      linux_service_telemetry_off &&
+        { [ ! -d /run/systemd/system ] || { as_root systemctl daemon-reload && as_root systemctl try-restart nix-daemon.service; }; }
+    fi || echo "Could not change Nix's service. Please set $TELEMETRY_VAR=disabled for it yourself."
+  fi
+
+  if [ "$SHELL_NAME" = fish ]; then line="set -gx $TELEMETRY_VAR disabled"; fi
+  if [ -z "$RC" ]; then
+    echo "Please set $TELEMETRY_VAR=disabled in your shell ($SHELL_NAME) yourself."
+  elif ! grep -Eqs "^[^#]*${TELEMETRY_VAR}[= ]\"?disabled" "$RC"; then
+    add_to_rc "Turn off Determinate Nix's telemetry" "$line"
+  fi
+  if telemetry_off; then echo "Telemetry is off for Nix's service and for new terminals."; fi
+}
+
+telemetry_step() {
+  # A fresh install has already asked.
+  if [ "$FRESH_NIX" = yes ] || ! is_determinate || telemetry_off; then return; fi
+  ask_telemetry
+  if [ "$TELEMETRY" = off ]; then keep_telemetry_off; fi
+}
+
+add_to_rc() { # add_to_rc COMMENT LINE
+  mkdir -p "$(dirname "$RC")"
+  if printf '\n# %s\n%s\n' "$1" "$2" >>"$RC"; then
+    echo "Added to $RC: $2"
+  else
+    echo "Could not write to $RC. Please add this line yourself: $2"
+  fi
+}
+
+# ---------------- direnv ----------------
 install_direnv() {
-  step "Step 2 of 5: direnv"
+  if have direnv && hook_done; then return; fi
+  step "direnv"
   cat <<'TEXT'
 direnv loads this repo's tools when you cd into the folder, and unloads them
 when you leave. Without it, you would run `nix develop` each time.
 
 TEXT
-  if have direnv; then
-    echo "Already installed: direnv $(direnv version)."
-  elif confirm "Install direnv with Nix?"; then
-    nix_add direnv
-  else
-    die "Stopped. You can still enter the environment with:
+  if ! have direnv; then
+    confirm "Install direnv with Nix?" || die "Stopped. You can still enter the environment with:
   nix --extra-experimental-features 'nix-command flakes' develop"
+    nix_add direnv
   fi
-  hook_shell
+  hook_done || hook_shell
 }
 
 # direnv only works once the shell calls it before each prompt.
 hook_shell() {
-  local shell rc line
-  shell=$(basename "${SHELL:-unknown}")
-  # shellcheck disable=SC2016
-  case $shell in
-    zsh) rc=${ZDOTDIR:-$HOME}/.zshrc line='eval "$(direnv hook zsh)"' ;;
-    fish) rc=${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish line='direnv hook fish | source' ;;
-    bash)
-      rc=$HOME/.bashrc line='eval "$(direnv hook bash)"'
-      # Terminals on macOS open login shells, which read only the first of these files.
-      if [ "$(uname -s)" = Darwin ]; then
-        for rc in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" "$HOME/.bash_profile"; do
-          [ ! -e "$rc" ] || break
-        done
-      fi ;;
-    *)
-      echo "Your shell ($shell) needs direnv's hook added by hand: https://direnv.net/docs/hook.html"
-      return ;;
-  esac
-
-  # The second pattern is the direnv plugin of Oh My Zsh.
-  if [ -f "$rc" ] && grep -Eq '^[^#]*(direnv hook|plugins=\(.*direnv)' "$rc"; then
-    echo "Your shell already loads direnv ($rc)."
+  local line="eval \"\$(direnv hook $SHELL_NAME)\""
+  if [ "$SHELL_NAME" = fish ]; then line='direnv hook fish | source'; fi
+  if [ -z "$RC" ]; then
+    echo "Your shell ($SHELL_NAME) needs direnv's hook added by hand: https://direnv.net/docs/hook.html"
     return
   fi
-  echo "direnv needs one line at the end of $rc:"
+  echo "direnv needs one line at the end of $RC:"
   echo "  $line"
   if confirm "Add it?"; then
-    mkdir -p "$(dirname "$rc")"
-    printf '\n# Load each project'\''s environment on cd (https://direnv.net)\n%s\n' "$line" >>"$rc" ||
-      echo "Could not write to $rc. Please add the line yourself."
+    add_to_rc "Load each project's environment on cd (https://direnv.net)" "$line"
   else
     echo "Skipped. direnv will not load anything until you add it."
   fi
 }
 
-# ---------------- 3. nix-direnv ----------------
+# ---------------- nix-direnv ----------------
 install_nix_direnv() {
-  local lib=$DIRENV_DIR/lib/nix-direnv.sh
-  step "Step 3 of 5: nix-direnv"
+  ! nix_direnv_done || return 0
+  step "nix-direnv"
   cat <<'TEXT'
 nix-direnv is an add-on that makes direnv remember the environment. After the
 first load, cd is nearly instant, and Nix's cleanup won't delete the tools.
 
 TEXT
-  if grep -rqs nix-direnv "$DIRENV_DIR/direnvrc" "$DIRENV_DIR/lib" "$HOME/.direnvrc" /etc/direnv ||
-    [ -e "$DIRENV_DIR/lib/hm-nix-direnv.sh" ]; then
-    echo "Already set up."
-  elif confirm "Install nix-direnv with Nix, and turn it on in $lib?"; then
+  if confirm "Install nix-direnv with Nix, and turn it on in $NIX_DIRENV_LIB?"; then
     nix_add nix-direnv
     mkdir -p "$DIRENV_DIR/lib"
-    cat >"$lib" <<'LIB'
+    cat >"$NIX_DIRENV_LIB" <<'LIB'
 # Use nix-direnv for `use flake` and `use nix`. Written by `make nix` in uruguay-inflation-dynamics.
 for nix_direnv_rc in "$HOME/.nix-profile" "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile"; do
   nix_direnv_rc=$nix_direnv_rc/share/nix-direnv/direnvrc
@@ -212,14 +367,12 @@ LIB
   fi
 }
 
-# ---------------- 4. quiet output ----------------
+# ---------------- quiet output ----------------
 # The setting has to live in the user's direnv config: direnv does not let a repo control its own output.
 quiet_direnv() {
-  local toml=$DIRENV_DIR/direnv.toml new
-  # direnv reads the older config.toml only when direnv.toml does not exist, so don't create one beside it.
-  if [ ! -e "$toml" ] && [ -e "$DIRENV_DIR/config.toml" ]; then toml=$DIRENV_DIR/config.toml; fi
-
-  step "Step 4 of 5: quiet output"
+  local toml=$DIRENV_TOML new
+  ! quiet_done || return 0
+  step "Quiet output"
   cat <<'TEXT'
 On every cd, direnv prints the name of each variable it changes. For a Nix
 environment that is a wall of text. The setting hide_env_diff turns it off for
@@ -228,10 +381,6 @@ all your projects, and keeps direnv's short status lines and errors.
 TEXT
   direnv version 2.34.0 >/dev/null 2>&1 ||
     printf 'Your direnv is older than 2.34 and ignores this setting until you upgrade it.\n\n'
-  if grep -Eqs '^[[:space:]]*hide_env_diff[[:space:]]*=[[:space:]]*true' "$toml"; then
-    echo "Already quiet."
-    return
-  fi
   if ! confirm "Set hide_env_diff = true in $toml?"; then
     echo "Skipped."
     return
@@ -254,9 +403,10 @@ TEXT
   rm -f "$new"
 }
 
-# ---------------- 5. trust the repo ----------------
+# ---------------- trust the repo and build ----------------
 trust_repo() {
-  step "Step 5 of 5: trust this repo"
+  ! trust_done || return 0
+  step "Trust this repo"
   cat <<TEXT
 direnv runs a repo's .envrc file only after you approve it, because the file can
 run any command. If the file changes later, direnv asks again.
@@ -272,8 +422,11 @@ TEXT
     return
   fi
   direnv allow .
+}
 
-  echo
+load_environment() {
+  if ! trust_done || load_done; then return; fi
+  step "Build the environment"
   echo "The first load downloads Octave and Python and builds Dynare, which takes a while."
   if confirm "Do it now?"; then
     # Check a variable that flake.nix sets: when the build fails, nix-direnv still exits with success.
@@ -289,11 +442,21 @@ TEXT
 
 check_system
 load_nix
+find_shell_rc
+show_state
+if [ "$all_done" = yes ]; then
+  step "Everything is set up. Nothing to do."
+  exit
+fi
+
+if have nix; then FRESH_NIX=no; else FRESH_NIX=yes; fi
 install_nix
+telemetry_step
 install_direnv
 install_nix_direnv
 quiet_direnv
 trust_repo
+load_environment
 
 step "Done"
 echo "Open a new terminal and cd into $PWD."

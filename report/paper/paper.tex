@@ -30,7 +30,7 @@
 \setcounter{topnumber}{3}\setcounter{totalnumber}{5}
 
 \title{\textbf{Uruguay Inflation Dynamics:\\ Pass-Through, Monetary Transmission, and Expectations}}
-\author{Nikhil Haksar\thanks{This paper is an example of AI-enabled economic research; the appendix ``Use of AI tools and replication'' describes how. Code and results: \url{https://github.com/nhaksar/uruguay-inflation-dynamics}. The views expressed are the author's own and should not be attributed to any institution.}}
+\author{Nikhil Haksar\thanks{This paper is an example of AI-enabled economic research; the appendix ``Use of AI tools and replication'' describes how. Code and results: \url{https://github.com/nhaksar/uruguay-inflation-dynamics}.}}
 \date{December 2026\\[4pt] \normalsize Preliminary draft}
 
 \begin{document}
@@ -38,9 +38,9 @@
 \begin{abstract}
 \noindent
 We estimate exchange-rate pass-through and monetary transmission in Uruguay since 2005 with three methods on a common dataset: a sign-restricted structural VAR, local projections, and a Bayesian DSGE model that follows \citet{basal2016}.
-After a risk-premium shock that depreciates the peso by 1\% on impact, the VAR puts consumer prices \V{cpi-svar-12}\% higher at 12 months and \V{cpi-svar-24}\% higher at 24 months; local projections give \V{cpi-lp-12}\% and \V{cpi-lp-24}\%.
-The conventional pass-through ratios nonetheless differ widely at 24 months (\V{pt-svar-24} against \V{pt-lp-24}), mainly because the two methods disagree about how long the depreciation lasts.
-The VAR's higher ratio comes from estimating in log levels, where the system is explosive; in first differences the 24-month ratio is \V{dvar-pt-24}.
+After a risk-premium shock that depreciates the peso by 1\% on impact, consumer prices are \V{cpi-svar-24}\% higher after 24 months in the VAR and \V{cpi-lp-24}\% higher in the local projections.
+The depreciation persists in both, so pass-through at two years is about a tenth or less: \V{pt-svar-24} in the VAR and \V{pt-lp-24} in the local projections.
+That agreement depends on estimating the VAR in monthly changes; the same VAR in log levels around a trend is explosive and puts the ratio at \V{lvl-pt-24}.
 An interest rate 1 percentage point higher on impact lowers the price level after 12 months by \V{mon-svar-abs}\% in the sign-identified VAR and \V{mon-dsge-abs}\% in the DSGE, but by only \V{mon-chol-abs}\% under a recursive scheme that leaves the sign of the price response free.
 Analysts' inflation expectations respond to both shocks.
 The DSGE results are provisional: the baseline chains fail a multivariate convergence test and the posterior is bimodal.
@@ -63,17 +63,17 @@ This paper makes that comparison for January 2005 to August 2026 (2005Q2 to 2026
 There are four main findings.
 
 \begin{enumerate}
-\item \textbf{The price response to a depreciation is modest, and the SVAR and LPs broadly agree on it.}
-Per 1\% initial depreciation, the CPI is \V{cpi-svar-6}\% higher at 6 months, \V{cpi-svar-12}\% at 12, and \V{cpi-svar-24}\% at 24 in the SVAR; the LP estimates are \V{cpi-lp-6}\%, \V{cpi-lp-12}\%, and \V{cpi-lp-24}\%.
+\item \textbf{Pass-through is low, and the SVAR and LPs agree on it.}
+Two years after a risk-premium shock that depreciates the peso by 1\% on impact, the CPI is \V{cpi-svar-24}\% higher in the SVAR and \V{cpi-lp-24}\% higher in the LPs, and the depreciation is still larger than on impact.
+The ratio of the two is \V{pt-svar-24} in the SVAR and \V{pt-lp-24} in the LPs, and their 68\% bands overlap at every horizon we report.
 
-\item \textbf{Pass-through ratios diverge because the exchange-rate paths do.}
-At 24 months the ratio is \V{pt-svar-24} in the SVAR and \V{pt-lp-24} in the LPs.
-The exchange-rate path in the denominator accounts for \V{gap-fx-share-24}\% of that gap in logs.
-The log-level SVAR is explosive, and the same model in first differences gives a ratio of \V{dvar-pt-24}, so we do not treat the high SVAR ratio as an estimate of long-run pass-through.
+\item \textbf{The agreement depends on how the SVAR treats trends.}
+Estimated in log levels around a linear trend, the same SVAR is explosive and gives a 24-month ratio of \V{lvl-pt-24}.
+We therefore estimate it in monthly changes and report the log-level version as a robustness check.
 
 \item \textbf{The estimated effect of monetary policy depends on identification.}
-Estimates that impose or imply a falling price level give \V{mon-svar}\% to \V{mon-dsge}\% at 12 months.
-The recursive SVAR gives \V{mon-chol}\%, with activity rising at first.
+Estimates that impose or imply a falling price level give \V{mon-weakest}\% to \V{mon-strongest}\% at 12 months.
+The recursive SVAR gives \V{mon-chol}\%.
 
 \item \textbf{Expectations respond to both shocks.}
 Analysts' 12-month-ahead expectations rise by \V{exp-rp} \pp{} six months after a 1\% risk-premium depreciation, and fall by \V{exp-mon-abs} \pp{} a year after a 1 percentage point rise in the call rate.
@@ -84,7 +84,7 @@ Its risk-premium shock produces a depreciation that has almost entirely unwound 
 
 The paper is organized as follows.
 Section~\ref{sec:data} describes the monetary regimes and the data, and Section~\ref{sec:methods} sets out the three methods.
-Section~\ref{sec:results} presents the results, Section~\ref{sec:reconcile} examines why the methods disagree, and Section~\ref{sec:limits} lists the limitations.
+Section~\ref{sec:results} presents the results, Section~\ref{sec:reconcile} examines where the methods agree and disagree, and Section~\ref{sec:limits} lists the limitations.
 The appendices document the DSGE estimation and the full set of SVAR responses.
 
 \section{Monetary regimes and data}\label{sec:data}
@@ -147,13 +147,15 @@ This limits how well a country-risk shock can be separated from other exchange-r
 The monthly VAR contains a foreign block $x^f_t$ (activity in Brazil and Argentina, the US policy rate, and Uruguay's export prices) and a domestic block $x^d_t$ (manufacturing output, headline CPI, the call rate, and the UYU/USD exchange rate):
 \begin{equation}
 \begin{pmatrix} x^f_t \\ x^d_t \end{pmatrix}
-= c + \delta t + \sum_{j=1}^{p}
+= c + \sum_{j=1}^{p}
 \begin{pmatrix} A^{ff}_j & 0 \\ A^{df}_j & A^{dd}_j \end{pmatrix}
 \begin{pmatrix} x^f_{t-j} \\ x^d_{t-j} \end{pmatrix}
 + B \varepsilon_t , \qquad \varepsilon_t \sim (0, I).
 \end{equation}
 The zero block makes the foreign variables exogenous to Uruguay.
-Variables other than interest rates enter in log levels, and the Akaike criterion selects $p=3$ (\V{svar-n} effective observations).
+Interest rates enter in levels and the other variables in monthly log changes, which keeps the estimated system stable (Section~\ref{sec:levels} compares log levels).
+We cumulate the responses of the changes, so all results refer to the levels of prices, activity, and the exchange rate, and the sign restrictions apply to those levels.
+The Akaike criterion selects $p=3$ (\V{svar-n} effective observations).
 
 We identify domestic shocks in two ways.
 The \emph{sign-restricted} scheme rotates the domestic columns of the Cholesky factor \citep{rubio2010} and keeps rotations that satisfy the signs in Table~\ref{tab:signs} on impact and in the following month.
@@ -212,9 +214,9 @@ Bands are 68\% unless stated: 16th to 84th percentiles for the SVAR and DSGE, an
 \subsection{Exchange-rate pass-through}
 
 Table~\ref{tab:pt} compares pass-through ratios across methods.
-Every meaningful estimate is well below one at two years, but the range is wide.
-The sign-restricted SVAR rises from \V{pt-svar-6} at 6 months to \V{pt-svar-24} at 24 months, while the LP-IV estimate moves only from \V{pt-lp-6} to \V{pt-lp-24}.
-The SVAR's 24-month ratio should not be read as long-run pass-through: Section~\ref{sec:reconcile} shows that it comes from an explosive log-level specification.
+The four SVAR and LP estimates lie between \V{pt-min-24} and \V{pt-max-24} at two years.
+With risk-premium shocks the SVAR gives \V{pt-svar-6} at 6 months and \V{pt-svar-24} at 24, and the LPs \V{pt-lp-6} and \V{pt-lp-24}, so most of the pass-through that we find happens within six months.
+These are two-year numbers, not long-run ones: neither method imposes or tests a long-run relation between prices and the exchange rate (Section~\ref{sec:limits}), so they do not contradict the near-complete long-run pass-through in \citet{gianelli2011}.
 
 \begin{table}[!htbp]
 \centering
@@ -228,7 +230,7 @@ Cumulative CPI change divided by cumulative peso depreciation, with 68\% bands i
 \end{threeparttable}
 \end{table}
 
-The DSGE baseline gives \V{dsge-taylor-pt-6} at 6 months, close to the LPs.
+The DSGE baseline gives \V{dsge-taylor-pt-6} at 6 months, close to both.
 Its risk-premium shock depreciates the peso by \V{dsge-taylor-fx-impact}\% on impact, but the peso is still weaker than before the shock in only \V{dsge-taylor-weaker-12}\% of draws at 12 months and \V{dsge-taylor-weaker-24}\% at 24.
 The CPI is \V{dsge-taylor-cpi-12}\% higher at 12 months.
 
@@ -239,12 +241,12 @@ Import prices adjust fully on impact in that model, so its ratio (\V{gm-pt-6} at
 
 Figure~\ref{fig:monetary} shows the 12-month CPI response to a policy rate that is 1 percentage point higher on impact.
 The estimates in blue come from the DSGE or from SVAR shocks identified by requiring prices to fall.
-They range from \V{mon-svar}\% (call-rate SVAR) to \V{mon-dsge}\% (DSGE).
+They range from \V{mon-weakest}\% (call-rate SVAR) to \V{mon-strongest}\% (T-bill SVAR); the DSGE gives \V{mon-dsge}\%.
 
 This agreement is partly built in.
 The sign restrictions impose a falling CPI on impact and in the next month, and the sign-based LPs use the same shocks.
 The estimates in orange leave the sign free.
-The recursive SVAR gives \V{mon-chol}\% (68\% band \V{mon-chol-band}) with activity \V{chol-activity-6}\% higher at 6 months, a pattern common in recursively identified monetary VARs; the corresponding LP gives \V{mon-lp_chol}\%.
+The recursive SVAR gives \V{mon-chol}\% (68\% band \V{mon-chol-band}) and no clear effect on activity (\V{chol-activity-6}\% at 6 months, band \V{chol-activity-band-6}); the corresponding LP gives \V{mon-lp_chol}\%.
 
 \begin{figure}[!htbp]
 \centering
@@ -332,12 +334,12 @@ Covers the \V{target-months} months for which the range could be sourced. The da
 \end{table}
 
 \FloatBarrier
-\section{Why the methods disagree}\label{sec:reconcile}
+\section{Where the methods agree and disagree}\label{sec:reconcile}
 
-\subsection{Pass-through: the denominator matters most}
+\subsection{Pass-through: similar prices, similar exchange rates}
 
-The pass-through ratio divides a price response by an exchange-rate response.
-Table~\ref{tab:decomposition} and Figure~\ref{fig:pt} separate the two, with both scaled to a 1\% depreciation on impact.
+The pass-through ratio divides a price response by an exchange-rate response, so two methods can agree on the ratio for the wrong reasons.
+Table~\ref{tab:decomposition} and Figure~\ref{fig:pt} separate the two parts, with both scaled to a 1\% depreciation on impact.
 
 \begin{figure}[!htbp]
 \centering
@@ -360,41 +362,39 @@ Responses to a risk-premium shock scaled to a 1\% depreciation on impact, with 6
 \end{threeparttable}
 \end{table}
 
-The CPI responses are similar, and their bands overlap at every horizon.
-The exchange-rate responses are not: their bands are disjoint at 6 and 12 months and barely touch at 24.
-In the SVAR the depreciation fades to \V{fx-svar-24} of its initial size by 24 months.
-In the LPs it builds to \V{fx-lp-6} at 6 months and is still \V{fx-lp-24} at 24.
-In logs, the exchange-rate path accounts for \V{gap-fx-share-6}\%, \V{gap-fx-share-12}\%, and \V{gap-fx-share-24}\% of the gap between the two ratios at 6, 12, and 24 months.
+Here they agree on both parts.
+The 68\% bands of the CPI and of the exchange-rate responses overlap at 6, 12, and 24 months.
+The depreciation does not fade: it is \V{fx-svar-24}\% after 24 months in the SVAR and \V{fx-lp-24}\% in the LPs.
+The LP price response is somewhat larger (\V{cpi-lp-24}\% against \V{cpi-svar-24}\% at 24 months), and in both methods most of it arrives within six months (\V{cpi-lp-6}\% and \V{cpi-svar-6}\%).
 
-This changes how the ratios should be read.
-The SVAR's \V{pt-svar-24} does not mean that over half of a depreciation reaches prices.
-It means that prices stay up while the peso recovers part of its loss.
-For a policymaker asking what a given shock does to prices, the CPI response is the more stable number.
+Agreement is what theory predicts: in population, LPs and VARs estimate the same impulse responses when lag structures are unrestricted \citep{plagborg2021}.
+It is not independent confirmation, because both use the same data and the LPs take their instrument from the SVAR.
 
-In population, LPs and VARs estimate the same impulse responses when lag structures are unrestricted \citep{plagborg2021}, so the difference must come from the finite-sample specification.
-The SVAR's treatment of trends accounts for much of it.
-The SVAR is estimated in log levels around a linear trend with three lags, and its largest root is \V{root-base}: the estimated system is explosive.
-So are \V{explosive-base}\% of the bootstrap refits, and the point estimates of all \V{root-count} log-level specifications (largest roots \V{root-min} to \V{root-max}).
-Two consequences follow.
+\subsection{Estimating the SVAR in log levels}\label{sec:levels}
 
-First, the 24-month ratio is not specific to the risk-premium shock.
-At long horizons every response is governed by the largest root, so the ratio of prices to the exchange rate converges to a common value whatever the initial shock.
-At 24 months it is \V{ratio-sign-rp} for the risk-premium shock, \V{ratio-sign-mon} for the sign-restricted monetary shock, \V{ratio-chol-fx} for the recursive exchange-rate shock, and \V{ratio-chol-mon} for the recursive monetary shock; at 6 months the four range from \V{ratio6-min} to \V{ratio6-max}.
-The convergence also helps explain why the SVAR band is narrower at 24 months than at 12.
+A common alternative is to estimate the VAR in log levels around a linear trend.
+On our data that choice changes the answer, so we show it in full.
 
-Second, the gap depends on estimating in levels.
-We re-estimated the sign-restricted SVAR with prices, activity, and the exchange rate in monthly log changes and no trend, which gives a stable system (largest root \V{dvar-root}).
-The depreciation then persists, at \V{dvar-fx-24} times its initial size after 24 months, the CPI response is \V{dvar-cpi-24}\%, and the ratio is \V{dvar-pt-24} (68\% band \V{dvar-pt-band-24}), below the LP estimate of \V{pt-lp-24} and far below the \V{pt-svar-24} of the log-level SVAR.
-Differencing rules out a return to trend by construction, so this does not show that the depreciation is permanent.
-It shows that the high SVAR ratio comes from the log-level specification, and we do not read it as an estimate of long-run pass-through.
+With the same variables and three lags, the log-level SVAR gives pass-through of \V{lvl-pt-6} at 6 months, \V{lvl-pt-12} at 12, and \V{lvl-pt-24} at 24.
+Its CPI response at 24 months is \V{lvl-cpi-24}\%, but its depreciation fades to \V{lvl-fx-24}\%, so most of the higher ratio comes from the denominator.
 
-\subsection{Robustness of the gap}
+We do not rely on it for two reasons.
+First, the estimated system is explosive: its largest root is \V{lvl-root}, and \V{lvl-explosive}\% of the bootstrap refits also have a root above one.
+In monthly changes the largest root is \V{root-base}, and \V{explosive-base}\% of refits are explosive.
+Second, the log-level ratio at long horizons is not specific to the shock.
+Every response is eventually governed by the largest root, so the ratio of prices to the exchange rate converges to a common value.
+Across the four identified shocks it ranges from \V{ratio6-min} to \V{ratio6-max} at 6 months and only from \V{ratio24-min} to \V{ratio24-max} at 24.
 
-Among log-level SVARs, the gap in ratios is not specific to one specification (Table~\ref{tab:robustness}).
-The SVAR median at 24 months ranges from \V{pt-svar-24-min} to \V{pt-svar-24-max} across five variants; only the first-difference SVAR removes it.
-On the LP side the instrument is weak at 12 and 24 months (effective $F$ of \V{pt-lp-f-12} and \V{pt-lp-f-24}), but the Anderson--Rubin set, which remains valid with a weak instrument, is \V{pt-lp-ar-24} at 24 months and lies below the median of every log-level sign-restricted variant.
-The exception is the LP that uses the recursive exchange-rate shock as its instrument: its first stage is weaker still, and its 24-month set is wide enough to include the SVAR values.
-This is not a formal test of equality, since both estimates use the same data and the LP bands ignore that the instrument is itself estimated.
+Estimating in changes has its own cost.
+It rules out a return to trend by construction, so the SVAR alone cannot show that the depreciation is permanent.
+The LPs do not impose this on the horizon-by-horizon responses, and they also find a lasting depreciation.
+
+\subsection{Robustness}
+
+The low pass-through holds across the other SVAR specifications (Table~\ref{tab:robustness}).
+The median at 24 months ranges from \V{pt-svar-24-min} to \V{pt-svar-24-max} across the five SVARs in monthly changes, whose largest roots are all below one (\V{root-min} to \V{root-max}).
+On the LP side the first stage is weaker at the longer horizons (effective $F$ of \V{pt-lp-f-12} at 12 months and \V{pt-lp-f-24} at 24), but the Anderson--Rubin set, which remains valid with a weak instrument, is \V{pt-lp-ar-24} at 24 months.
+Using the recursive exchange-rate shock as the instrument gives similar estimates, with a weak first stage at 12 months ($F=\V{pt-chol-f-12}$).
 
 \begin{table}[!htbp]
 \centering
@@ -417,7 +417,7 @@ On the same data and lags, the sign-restricted SVAR gives \V{mon-svar}\% and the
 
 \textbf{Persistence of the rate.}
 Every estimate is scaled to a rate 1 percentage point higher \emph{on impact}, but the paths that follow differ (Appendix Figure~\ref{fig:rates}).
-In the SVAR the call rate is only \V{rate-svar-1} \pp{} higher one month later.
+In the SVAR the call rate is \V{rate-svar-1} \pp{} higher one month later and \V{rate-svar-6} after six.
 In the DSGE, \V{rate-dsge-1} of the initial increase remains after one quarter and \V{rate-dsge-4} after four.
 The DSGE therefore describes a more sustained tightening, and its larger price response is not evidence of stronger transmission per unit of policy.
 
@@ -459,9 +459,10 @@ We have not established why.
 \item \textbf{DSGE convergence.}
 Two of the three Basal et al.\ variants fail the multivariate convergence test on the kept draws, all three fail it on the last stage alone, and the baseline posterior is bimodal (Appendix~\ref{app:convergence}).
 All DSGE bands are provisional.
-\item \textbf{SVAR stability.}
-Every log-level SVAR has a root above one, so its responses at 24 months and beyond are extrapolations that should not be read as long-run effects.
-The LP instruments are shocks from the same SVAR; they depend on its one-step-ahead residuals, not on its long-horizon dynamics.
+\item \textbf{No long-run relation.}
+The SVAR in monthly changes and the LPs, whose controls are also in changes, include no long-run relation between prices and the exchange rate.
+If the two are cointegrated, both omit the slow adjustment towards that relation and can understate pass-through beyond the horizons shown.
+We have not tested for it.
 \item \textbf{Regime changes.}
 One sample covers three changes of operating instrument, and only the state splits allow parameters to differ.
 \item \textbf{Sign restrictions.}
@@ -481,10 +482,11 @@ The DSGE has rational expectations and no survey observable, so it cannot speak 
 \FloatBarrier
 \section{Conclusion}
 
-On a common dataset, the SVAR and local projections agree more about prices than their pass-through ratios suggest.
-A risk-premium shock that depreciates the peso by 1\% on impact raises the CPI by \V{cpi-lp-24}\% (LPs) to \V{cpi-svar-24}\% (SVAR) after two years.
-The ratios differ because the methods disagree about the persistence of the depreciation, and that disagreement traces to estimating the SVAR in log levels, where it is explosive.
-Studies that report a pass-through ratio should therefore report the exchange-rate path next to it, and check it against a stable specification.
+On a common dataset, the SVAR and local projections agree that little of a depreciation reaches consumer prices within two years.
+A risk-premium shock that depreciates the peso by 1\% on impact raises the CPI by \V{cpi-svar-24}\% (SVAR) to \V{cpi-lp-24}\% (LPs) after two years, while the depreciation persists.
+The implied pass-through is \V{pt-svar-24} to \V{pt-lp-24}.
+The same SVAR in log levels is explosive and gives \V{lvl-pt-24}, so studies that report a pass-through ratio should report the exchange-rate path next to it and check that the estimated system is stable.
+Whether pass-through rises further beyond two years needs a model with a long-run relation between prices and the exchange rate.
 
 The evidence on monetary policy is weaker.
 A tightening lowers prices when the identification or the model says it should, and the effect is close to zero when the sign is left free.

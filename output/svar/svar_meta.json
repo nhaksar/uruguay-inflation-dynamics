@@ -6,48 +6,69 @@
   },
   "lags_used": 3,
   "baseline": {
+    "accepted": 499,
+    "lags": 3,
+    "n_obs": 256,
+    "sample": [
+      "2005-02-01",
+      "2026-08-01"
+    ],
+    "largest_root": 0.979928604082805,
+    "explosive_share": 0.004
+  },
+  "bic_lags": {
+    "accepted": 500,
+    "lags": 1,
+    "n_obs": 258,
+    "sample": [
+      "2005-02-01",
+      "2026-08-01"
+    ],
+    "largest_root": 0.9954036679912043,
+    "explosive_share": 0.014
+  },
+  "post2007": {
+    "accepted": 487,
+    "lags": 3,
+    "n_obs": 225,
+    "sample": [
+      "2007-09-01",
+      "2026-08-01"
+    ],
+    "largest_root": 0.9707127468315349,
+    "explosive_share": 0.0
+  },
+  "dummies_2008q4": {
+    "accepted": 500,
+    "lags": 3,
+    "n_obs": 256,
+    "sample": [
+      "2005-02-01",
+      "2026-08-01"
+    ],
+    "largest_root": 0.9811729573139053,
+    "explosive_share": 0.006
+  },
+  "tbill_rate": {
+    "accepted": 499,
+    "lags": 3,
+    "n_obs": 210,
+    "sample": [
+      "2008-12-01",
+      "2026-08-01"
+    ],
+    "largest_root": 0.9838499535431794,
+    "explosive_share": 0.008
+  },
+  "log_levels": {
     "accepted": 322,
     "lags": 3,
     "n_obs": 257,
     "sample": [
       "2005-01-01",
       "2026-08-01"
-    ]
-  },
-  "bic_lags": {
-    "accepted": 500,
-    "lags": 1,
-    "n_obs": 259,
-    "sample": [
-      "2005-01-01",
-      "2026-08-01"
-    ]
-  },
-  "post2007": {
-    "accepted": 198,
-    "lags": 3,
-    "n_obs": 225,
-    "sample": [
-      "2007-09-01",
-      "2026-08-01"
-    ]
-  },
-  "dummies_2008q4": {
-    "accepted": 350,
-    "lags": 3,
-    "n_obs": 257,
-    "sample": [
-      "2005-01-01",
-      "2026-08-01"
-    ]
-  },
-  "tbill_rate": {
-    "accepted": 483,
-    "lags": 3,
-    "n_obs": 210,
-    "sample": [
-      "2008-12-01",
-      "2026-08-01"
-    ]
+    ],
+    "largest_root": 1.0221906425126992,
+    "explosive_share": 0.978
   }
 }

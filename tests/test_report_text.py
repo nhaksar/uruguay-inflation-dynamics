@@ -74,7 +74,7 @@ def test_shock_ratio_sentence_should_follow_the_spread_at_24_months(tmp_path, mo
     shocks = [("sign", "risk_premium"), ("sign", "monetary"), ("cholesky", "exchange_rate"), ("cholesky", "monetary")]
     rows = [dict(identification=i, shock=s, horizon=h, median=m)
             for h, medians in ((6, [0.17, 0.22, 0.09, 0.11]), (24, late)) for (i, s), m in zip(shocks, medians)]
-    (tmp_path / "baseline").mkdir()
-    pd.DataFrame(rows).to_csv(tmp_path / "baseline" / "pass_through.csv", index=False)
+    (tmp_path / "log_levels").mkdir()
+    pd.DataFrame(rows).to_csv(tmp_path / "log_levels" / "pass_through.csv", index=False)
     monkeypatch.setattr(report_passthrough, "SVAR", tmp_path)
     assert expected in report_passthrough.shock_ratio_sentence()

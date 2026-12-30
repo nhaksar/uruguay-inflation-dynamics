@@ -106,6 +106,13 @@ def largest_root(coefs: np.ndarray) -> float:
     return float(np.abs(np.linalg.eigvals(companion)).max())
 
 
+def cumulate(irf: np.ndarray, variables: list[int]) -> np.ndarray:
+    """Running sum over horizons of the listed variables' responses (changes -> levels)."""
+    out = irf.copy()
+    out[:, variables] = np.cumsum(out[:, variables], axis=0)
+    return out
+
+
 def cholesky_impact(sigma: np.ndarray) -> np.ndarray:
     return np.linalg.cholesky(sigma)
 

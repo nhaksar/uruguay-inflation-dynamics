@@ -90,15 +90,11 @@ output/svar/svar_meta.json: $(PANELS) src/07_svar.py src/lib/var_tools.py config
 output/lp/lp_meta.json: output/svar/svar_meta.json src/08_local_projections.py src/lib/lp_tools.py
 	$(PY) src/08_local_projections.py
 
-# Roots of the log-level SVARs and the same model in first differences (about 20 seconds).
-output/svar/stability.csv: output/svar/svar_meta.json src/07b_var_diagnostics.py
-	$(PY) src/07b_var_diagnostics.py
-
-svar: output/svar/svar_meta.json output/svar/stability.csv
+svar: output/svar/svar_meta.json
 lp: output/lp/lp_meta.json
 
 # ---------------- report ----------------
-report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) $(ME_SENSITIVITY) output/svar/svar_meta.json output/svar/stability.csv output/lp/lp_meta.json config/target_ranges.yaml src/09_report.py src/lib/report_*.py
+report/report.md: data/README.md output/dsge/dsge_summary.json $(PREMIUM_CF) $(ME_SENSITIVITY) output/svar/svar_meta.json output/lp/lp_meta.json config/target_ranges.yaml src/09_report.py src/lib/report_*.py
 	$(PY) src/09_report.py
 
 report: report/report.md

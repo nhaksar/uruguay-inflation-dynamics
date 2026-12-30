@@ -8,7 +8,7 @@ from lib.common import parse_month, parse_quarter_label
 from lib.cpi_aggregate import aggregate, chain
 from lib.dsge_post import drop_burn_in, effective_sample_size, mpsrf, psrf, stage_shift
 from lib.lp_tools import anderson_rubin_set, iv_hac, projection
-from lib.var_tools import bootstrap_samples, companion_irf, fevd, fit_block_var, largest_root, match_signs
+from lib.var_tools import bootstrap_samples, companion_irf, cumulate, fevd, fit_block_var, largest_root, match_signs
 
 
 @pytest.mark.parametrize("label, expected", [
@@ -192,3 +192,11 @@ def test_psrf_should_flag_chains_stuck_in_different_regions():
     rng = np.random.default_rng(4)
     chains = [rng.standard_normal((4000, 1)), 3 + rng.standard_normal((4000, 1))]
     assert psrf(chains)[0] > 1.1
+
+
+def test_cumulate_should_sum_only_the_listed_variables_over_horizons():
+    changes = np.ones((3, 2, 1))
+    levels = cumulate(changes, [0])
+    assert levels[:, 0, 0].tolist() == [1, 2, 3]
+    assert levels[:, 1, 0].tolist() == [1, 1, 1]
+    assert changes[2, 0, 0] == 1

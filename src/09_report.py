@@ -232,7 +232,7 @@ def build() -> str:
         "",
         "### 2.2 SVAR",
         "",
-        f"Monthly VAR in log levels with constant and trend; foreign block (regional activity, Fed rate, export prices) exogenous to the domestic block (manufacturing activity, CPI, call rate, UYU/USD).",
+        f"Monthly VAR with a constant; interest rates enter in levels and the other variables in monthly log changes, with responses cumulated back to levels. The foreign block (regional activity, Fed rate, export prices) is exogenous to the domestic block (manufacturing activity, CPI, call rate, UYU/USD).",
         f"Lag length by AIC: {lag['aic']} (BIC {lag['bic']}, HQ {lag['hq']}; the BIC choice is a robustness run). Bands from {f['svar_meta']['baseline']['accepted']} accepted bootstrap draws out of 500 for the sign-restricted model.",
         "Sign restrictions (impact and next month) follow the textbook Galí-Monacelli model: monetary tightening raises the rate and lowers prices, activity and the exchange rate; a risk-premium shock depreciates the peso and raises prices and the rate; demand raises activity, prices and the rate and appreciates the peso; supply raises activity and lowers prices.",
         f"Our estimated Galí-Monacelli benchmark contradicts {f['gm_signs']['disagree']} of these {f['gm_signs']['total']} signs, so the restrictions rest on theory, not on that estimate:",

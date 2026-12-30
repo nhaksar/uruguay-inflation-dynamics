@@ -10,14 +10,13 @@ We estimate three methods on the same data:
 The paper is [`report/paper/paper.pdf`](report/paper/paper.pdf).
 [`report/report.md`](report/report.md) is a longer technical report with every diagnostic.
 
-**Status:** preliminary draft. The DSGE results are provisional because two of its three main variants fail a multivariate convergence test (paper, Appendix A). The log-level SVARs are explosive, so their 24-month pass-through is not a long-run estimate (paper, Section 5).
+**Status:** preliminary draft. The DSGE results are provisional because two of its three main variants fail a multivariate convergence test (paper, Appendix A). The SVAR and local projections include no long-run relation between prices and the exchange rate, so their pass-through estimates describe two years, not the long run (paper, Section 6).
 
 ## Use of AI
 
 This project is an example of AI-enabled economic research.
 AI tools were used to write and check the code, to search for and summarize the literature, and to draft and edit the text.
 The author is responsible for the content, including any errors.
-The views expressed are the author's own and should not be attributed to any institution.
 
 Three safeguards make the work checkable:
 

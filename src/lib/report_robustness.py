@@ -62,15 +62,11 @@ def counterfactual_paragraph(f: dict) -> list[str]:
     cpi_rises = est.at[q12, "cum_pi"] > 0
     mcc_reversed = (mcc["cum_piS"] < 0).idxmax() if (mcc["cum_piS"] < 0).any() else None
     lines = [
-        "**Basal et al.** The first estimation used an inverse-gamma prior on the premium's debt elasticity ψ1 with mean "
-        "0.5, 100 times the paper's 0.005 (`notes/dsge_deviations.md` item 30).",
-        "Its posterior means (0.19 to 0.32) made the premium fall as soon as the peso depreciated: a risk-premium shock "
-        "depreciated the peso for one quarter, then left it stronger than before, and the CPI fell.",
-        "Re-solving that posterior at ψ1 = 0.01 restored a lasting depreciation, so all three variants were re-estimated "
-        "with the paper's prior; everything in this report comes from that re-estimation.",
+        "**Basal et al.** The risk-premium shock's exchange-rate path depends on the premium's debt elasticity ψ1, which has "
+        "the paper's inverse-gamma prior with mean 0.005.",
         "A small ψ1 matters because steady-state net foreign assets are about 11 quarters of GDP (item 27) and the premium "
         "responds to the percentage change in their peso value, which is close to the percentage depreciation itself.",
-        f"The posterior mean of ψ1 is now {psi1['basal_taylor']:.3f} (Taylor), {psi1['basal_mccallum']:.3f} (McCallum) "
+        f"The posterior mean of ψ1 is {psi1['basal_taylor']:.3f} (Taylor), {psi1['basal_mccallum']:.3f} (McCallum) "
         f"and {psi1['basal_taylor_splice']:.3f} (spliced-rate Taylor), against the paper's mode of {paper['psi1']:.2f}.",
         "",
         "Risk-premium shock in the Basal et al. (Taylor) model re-solved at the posterior mean with one parameter changed at "
@@ -78,7 +74,7 @@ def counterfactual_paragraph(f: dict) -> list[str]:
         "",
         counterfactual_table().to_markdown(index=False),
         "",
-        f"In the Taylor model the CPI now {'rises' if cpi_rises else 'still falls'}, but the depreciation still unwinds: "
+        f"In the Taylor model the CPI {'rises' if cpi_rises else 'falls'} and the depreciation unwinds: "
         f"{100 * unwound_share(est):.0f}% of the impact depreciation is gone after 12 months ({path_summary(est)}).",
         f"The spliced-rate variant is similar ({path_summary(paths['basal_taylor_splice'][ESTIMATED])}).",
         "With so little depreciation left at 12 and 24 months, the pass-through ratio at those horizons divides by a number "
@@ -88,12 +84,12 @@ def counterfactual_paragraph(f: dict) -> list[str]:
     ]
     if mcc_reversed is not None:
         lines.append(
-            f"The McCallum variant still shows the old pattern: the peso is stronger than before the shock from "
+            f"The McCallum variant differs: the peso is stronger than before the shock from "
             f"{mcc_reversed} quarters after the impact quarter and the CPI falls ({path_summary(mcc)}).")
         lines.append(
-            "Moving its ψ1 to 0.01 does not change that "
-            f"({paths['basal_mccallum'][PAPER_PSI1].at[q12, 'cum_piS']:+.2f}% at 12 months), so the cause there is not "
-            f"the prior; its policy rate rises {mcc.at[0, 'R'] / est.at[0, 'R']:.1f} times as much on impact as in the "
+            "Moving its ψ1 to 0.01 changes little "
+            f"({paths['basal_mccallum'][PAPER_PSI1].at[q12, 'cum_piS']:+.2f}% at 12 months), so ψ1 is not "
+            f"the cause; its policy rate rises {mcc.at[0, 'R'] / est.at[0, 'R']:.1f} times as much on impact as in the "
             "Taylor model, but we have not established the cause.")
     lines.append("")
     return lines

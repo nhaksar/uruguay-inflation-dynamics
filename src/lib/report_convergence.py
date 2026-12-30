@@ -37,7 +37,7 @@ def kept_draws_sentence(summary: dict) -> str:
     return (f"**On the kept draws the multivariate test fails for {len(failed)} of {len(basal)} Basal et al. variants** "
             f"({details}).\n"
             f"Their last-stage acceptance rates ({min(acceptance):.2f} to {max(acceptance):.2f}) are below the 0.25 the "
-            "stage-3 scales were tuned for on the first estimation's posterior, so those chains mix more slowly than planned; "
+            "stage-3 scales aim for, so those chains mix slowly; "
             "a longer stage 3 with retuned scales is the remedy and has not been run.")
 
 

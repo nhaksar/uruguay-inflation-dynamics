@@ -39,13 +39,6 @@ def svar_irf(tag: str, identification: str, shock: str, variable: str, months: i
     return irf[(irf.shock == shock) & (irf.variable == variable) & (irf.horizon == months)].iloc[0]
 
 
-def shock_path(tag: str, shock: str = "e_zeta") -> pd.DataFrame:
-    """Posterior-median cumulative responses (%) by quarter after a shock; R is the rate deviation in pp."""
-    draws = pd.read_csv(DSGE / tag / "irf_draws_cumulative.csv")
-    sub = draws[draws.shock == shock].drop(columns=["draw", "shock"])
-    return 100 * sub.groupby("horizon").median()
-
-
 def share_facts() -> dict:
     """Shares of inflation forecast-error variance: Basal (Taylor) by shock group at 4 quarters, SVAR sign at 12 months."""
     vd = pd.read_csv(DSGE / "basal_taylor" / "inflation_variance_shares.csv")

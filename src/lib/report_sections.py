@@ -24,8 +24,7 @@ def basal_pt_bullet(f: dict) -> str:
             f"still weaker than before the shock in {100 * pt.at[12, 'depreciated_share']:.0f}% of draws at 12 months and "
             f"{100 * pt.at[24, 'depreciated_share']:.0f}% at 24), while the CPI {cpi_verb} "
             f"({100 * pt.at[12, 'cpi_median']:+.2f}% at 12 months)."
-            " Section 4 explains how the prior on the premium's debt elasticity ψ1 shaped this and why the McCallum "
-            "variant differs.")
+            " Section 4 explains which parameters drive this path and how the McCallum variant differs.")
 
 
 def monetary_bullet(m: dict) -> str:
@@ -49,7 +48,7 @@ def monetary_bullet(m: dict) -> str:
 
 
 def disagreement_section(f: dict) -> list[str]:
-    return (["## 4. Where the methods disagree and why", ""] + pass_through_paragraphs(f) + monetary_paragraph(f)
+    return (["## 4. Where the methods agree and disagree", ""] + pass_through_paragraphs(f) + monetary_paragraph(f)
             + variance_paragraph(f))
 
 
@@ -77,9 +76,8 @@ def monetary_paragraph(f: dict) -> list[str]:
     return [
         f"**Monetary transmission.** Identification drives the size of the price response: on the same data and lags, the "
         f"sign-restricted call-rate SVAR gives {call[0]:.2f}% at 12 months and the recursive one {recursive[0]:.2f}%.",
-        "Only the recursive estimates leave the sign of the price response free, and they show a response close to zero "
-        "with activity rising at first, a pattern often seen in recursively identified monetary VARs.",
-        f"Within the sign-restricted SVAR, 2008Q4 matters: with impulse dummies for those months the response is "
+        "Only the recursive estimates leave the sign of the price response free, and they show a response close to zero.",
+        f"With impulse dummies for 2008Q4 the sign-restricted response is "
         f"{dummies[0]:.2f}% against {call[0]:.2f}%.",
         f"The call rate was not the policy instrument before September 2007 or between July 2013 "
         f"and August 2020, when it ranged from {f['call_min']:.1f}% to {f['call_max']:.1f}%, so shocks identified from it "
@@ -123,10 +121,11 @@ def limitations_section(f: dict) -> list[str]:
     return [
         "## 6. Limitations",
         "",
-        "- One sample spans three monetary regimes. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.",
+        "- One sample spans three changes of monetary-policy instrument. Each DSGE variant imposes one policy rule throughout; the SVAR and LPs impose constant coefficients except in the explicit state splits.",
+        "- The SVAR and the local projections include no long-run relation between prices and the exchange rate, and we have not tested for one; if the two are cointegrated, both can understate pass-through beyond the horizons shown.",
         "- Several observables are rebuilt or proxied (core and tradable CPI before 2022, partner GDP and prices, commodity export prices, the policy rate). The rebuilds are validated where an official counterpart exists, but the proxies (T-bill yield for the LRM rate, manufacturing for activity) are imperfect.",
         "- No sovereign spread is available, so country-risk and exchange-rate shocks cannot be separated in the DSGE.",
-        "- Even with the paper's ψ1 prior, the Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI still falls, for a reason we have not established (section 4).",
+        "- The Basal et al. risk-premium shock produces a depreciation that unwinds within about a year, so the DSGE pass-through is comparable with the SVAR and local projections only at short horizons; in the McCallum variant the CPI falls, for a reason we have not established (section 4).",
         f"- The Basal et al. chains mix slowly (section 2.1): {failed_note}the smallest effective sample size is {lowest_ess:.0f} stored draws.",
         "- Seasonal adjustment uses STL rather than X-13.",
         f"- Investment is hard to splice: base-2005 and base-2016 GFCF growth barely correlate on their overlap (correlation {f['gfcf_corr']:.2f}), so DSGE investment dynamics before 2016 rest on a series BCU has since revised substantially.",

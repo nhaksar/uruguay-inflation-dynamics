@@ -1,13 +1,28 @@
 # Uruguay inflation dynamics
 
 Exchange-rate pass-through, monetary transmission and the role of expectations in Uruguay since 2005.
-We estimate the three methods on the same data:
+We estimate three methods on the same data:
 
 - a Bayesian DSGE model following Basal et al. (2016, BCU DT 002-2016), with a Galí-Monacelli (2005) benchmark;
 - a small open-economy SVAR;
 - Jordà (2005) local projections.
 
-Results are in `report/report.md`.
+The paper is [`report/paper/paper.pdf`](report/paper/paper.pdf).
+[`report/report.md`](report/report.md) is a longer technical report with every diagnostic.
+
+**Status:** preliminary draft. The DSGE results are provisional because two of its three main variants fail a multivariate convergence test (paper, Appendix A). The SVAR and local projections include no long-run relation between prices and the exchange rate, so their pass-through estimates describe two years, not the long run (paper, Section 6).
+
+## Use of AI
+
+This project is an example of AI-enabled economic research.
+AI tools were used to write and check the code, to search for and summarize the literature, and to draft and edit the text.
+The author is responsible for the content, including any errors.
+
+Three safeguards make the work checkable:
+
+- estimated numbers in the paper and the report are read from the saved model output, and a missing number stops the paper's build;
+- comparative claims in the report are chosen from the numbers by code, and the paper's build stops if certain claims no longer hold;
+- failed diagnostics are reported, not hidden.
 
 ## Reproduce
 
@@ -20,7 +35,7 @@ make all
 
 `make all` runs every stage in order and skips stages whose inputs have not changed:
 download → data panels → DSGE (Dynare) → SVAR → local projections → report.
-The DSGE stage is the slow one: four Metropolis-Hastings runs (2 chains × 100,000 draws each) run in parallel in Octave and take a few hours.
+The DSGE stage is the slow one: four models are estimated by Metropolis-Hastings in Octave with 2 chains each (400,000 draws per chain for the three Basal et al. variants, 100,000 for Galí-Monacelli), which takes roughly 10 hours on a laptop with 4 performance cores.
 
 | Target | What it does |
 |---|---|
@@ -40,7 +55,7 @@ The DSGE stage is the slow one: four Metropolis-Hastings runs (2 chains × 100,0
   - Dynare 7.1, built from source by `nix/dynare.nix` (the first build takes a few minutes; nixpkgs has no Dynare).
     The shell sets `DYNARE_ROOT`, which `dynare/add_dynare_path.m` puts on the Octave path.
   - [uv](https://docs.astral.sh/uv/) on Nix's Python 3.13; Python packages are pinned in `pyproject.toml` and `uv.lock`.
-- Network access to INE, BCU, BIS, IMF, OECD, ECB, BCB, INDEC, World Bank and EIA. FRED is not used (it was unreachable from the build machine).
+- Network access to INE, BCU, BIS, IMF, OECD, ECB, BCB, INDEC, World Bank and EIA.
 
 ## Layout
 
@@ -50,11 +65,12 @@ The DSGE stage is the slow one: four Metropolis-Hastings runs (2 chains × 100,0
 | `data/raw/` | Unmodified downloads plus `MANIFEST.csv` (URL, retrieval time, SHA-256). Not committed. |
 | `data/processed/` | Monthly and quarterly analysis panels. Not committed. |
 | `data/README.md` | Generated inventory: source, units, frequency, coverage and breaks per series. |
-| `src/` | One script per stage (`01_download.py` … `09_report.py`) and helpers in `src/lib/`. |
+| `src/` | One script per stage (`01_download.py` … `10_paper.py`) and helpers in `src/lib/`. |
 | `dynare/` | `basal/basal.mod`, `gm/gm.mod`, Octave drivers; `dynare/build/` holds Dynare's working files. |
 | `notes/` | Paper extraction (`basal2016_model.md`), literature (`literature.md`), model deviations (`dsge_deviations.md`). |
 | `output/` | Machine-readable results of each stage (CSV/JSON). |
-| `report/` | `report.md` and figures. |
+| `report/` | `paper/` (LaTeX source, generated tables and figures, PDF), `report.md` and its figures. |
+| `tests/` | Unit tests; run with `make test`. |
 
 ## Conventions
 

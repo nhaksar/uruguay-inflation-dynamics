@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from lib import report_robustness
+from lib import report_passthrough, report_robustness
 from lib.report_convergence import kept_draws_sentence
 from lib.report_sections import basal_pt_bullet
 
@@ -64,3 +64,17 @@ def test_me_sensitivity_lines_should_describe_the_12_month_peso_sign_correctly(t
     me_frame(fx_12m).to_csv(tmp_path / "basal_taylor" / "me_sensitivity.csv", index=False)
     monkeypatch.setattr(report_robustness, "DSGE", tmp_path)
     assert expected in " ".join(report_robustness.me_sensitivity_lines())
+
+
+@pytest.mark.parametrize("late, expected", [
+    ([0.54, 0.56, 0.52, 0.50], "says little about any particular shock"),
+    ([0.10, 0.40, 0.70, 0.90], "still depends on the shock"),
+])
+def test_shock_ratio_sentence_should_follow_the_spread_at_24_months(tmp_path, monkeypatch, late, expected):
+    shocks = [("sign", "risk_premium"), ("sign", "monetary"), ("cholesky", "exchange_rate"), ("cholesky", "monetary")]
+    rows = [dict(identification=i, shock=s, horizon=h, median=m)
+            for h, medians in ((6, [0.17, 0.22, 0.09, 0.11]), (24, late)) for (i, s), m in zip(shocks, medians)]
+    (tmp_path / "log_levels").mkdir()
+    pd.DataFrame(rows).to_csv(tmp_path / "log_levels" / "pass_through.csv", index=False)
+    monkeypatch.setattr(report_passthrough, "SVAR", tmp_path)
+    assert expected in report_passthrough.shock_ratio_sentence()

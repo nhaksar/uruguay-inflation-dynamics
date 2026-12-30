@@ -1,5 +1,9 @@
 """Stage 7: small open-economy SVAR (monthly) with foreign-block exogeneity.
 
+Prices, activity and the exchange rate enter in monthly log changes and interest rates in levels; responses are
+cumulated back to levels, and the sign restrictions apply to those levels. The `log_levels` variant estimates the
+same model in log levels around a linear trend. svar_meta.json records the largest root of every variant.
+
 Identification: (i) Cholesky with foreign block first, (ii) Galí–Monacelli sign restrictions on the
 domestic block (Rubio-Ramírez, Waggoner and Zha 2010 rotations of the domestic Cholesky columns).
 Bands: residual bootstrap. Outputs in output/svar/ and report/figures/svar_*.png.
@@ -23,6 +27,7 @@ from lib.common import CONFIG, OUTPUT, PROCESSED, require  # noqa: E402
 from lib.plotting import SERIES, apply_style, plt, save  # noqa: E402
 
 OUT = OUTPUT / "svar"
+RATES = ("us_rate", "rate")  # enter in levels in every variant
 QUANTILES = {"p05": 0.05, "p16": 0.16, "median": 0.5, "p84": 0.84, "p95": 0.95}
 
 
@@ -32,7 +37,7 @@ def seasonal_adjust_monthly(log_level: pd.Series) -> pd.Series:
     return pd.Series(clean.to_numpy() - fit.seasonal, index=clean.index)
 
 
-def build_dataset(cfg: dict, start: str, rate_column: str = "rate_call") -> pd.DataFrame:
+def build_dataset(cfg: dict, start: str, rate_column: str = "rate_call", levels: bool = False) -> pd.DataFrame:
     m = pd.read_csv(PROCESSED / "monthly.csv", index_col="date", parse_dates=True)
     frame = pd.DataFrame({
         "foreign_activity": 100 * np.log(m["partner_activity"]),
@@ -42,18 +47,30 @@ def build_dataset(cfg: dict, start: str, rate_column: str = "rate_call") -> pd.D
         "cpi": 100 * seasonal_adjust_monthly(np.log(m["cpi_headline"])),
         "rate": m[rate_column],
         "fx": 100 * np.log(m["fx_uyu_usd"]),
-    }).loc[start:cfg["sample"]["end"]]
+    })
+    if not levels:
+        changes = [c for c in frame if c not in RATES]
+        frame[changes] = frame[changes].diff()
+    frame = frame.loc[start:cfg["sample"]["end"]]
+    if not levels and frame.iloc[0].isna().any():  # export prices start in January 2005, so their first change is February
+        frame = frame.iloc[1:]
     require(not frame.isna().any().any(), f"SVAR data has gaps:\n{frame.isna().sum()}")
     return frame[cfg["foreign"] + cfg["domestic"]]
 
 
-def identify_sign(fit: vt.VarFit, cfg: dict, rng: np.random.Generator) -> np.ndarray | None:
+def level_irf(fit: vt.VarFit, impact: np.ndarray, horizon: int, levels: bool) -> np.ndarray:
+    """Responses of the (log) levels: responses of monthly changes are cumulated, interest rates already are levels."""
+    irf = vt.companion_irf(fit.coefs, impact, horizon)
+    return irf if levels else vt.cumulate(irf, [i for i, name in enumerate(fit.names) if name not in RATES])
+
+
+def identify_sign(fit: vt.VarFit, cfg: dict, rng: np.random.Generator, levels: bool) -> np.ndarray | None:
     """Return a full impact matrix with domestic columns ordered as cfg['sign_restrictions'], or None."""
     chol = vt.cholesky_impact(fit.sigma)
     nf = fit.n_foreign
     for _ in range(cfg["rotations_per_draw"]):
         impact = vt.random_domestic_rotation(chol, nf, rng)
-        short = vt.companion_irf(fit.coefs, impact, cfg["sign_horizons"])
+        short = level_irf(fit, impact, cfg["sign_horizons"], levels)
         assignment = vt.match_signs(short, cfg["sign_restrictions"], fit.names, nf, cfg["sign_horizons"])
         if assignment is not None:
             return np.column_stack([impact[:, :nf]] + [impact[:, col] * flip for col, flip in assignment])
@@ -88,26 +105,29 @@ def impulse_dummies(index: pd.DatetimeIndex, months: list[str]) -> np.ndarray:
     return np.column_stack([(index == pd.Timestamp(m)).astype(float) for m in months])
 
 
-def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str, exog: np.ndarray | None = None) -> dict:
+def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str, exog: np.ndarray | None = None,
+        levels: bool = False) -> dict:
     rng = np.random.default_rng(cfg["seed"])
     nf, names, horizon = len(cfg["foreign"]), list(frame.columns), cfg["horizon"]
-    fit = vt.fit_block_var(frame, lags, nf, cfg["trend"], exog)
+    trend = levels  # a trend in levels is a constant in changes
+    fit = vt.fit_block_var(frame, lags, nf, trend, exog)
     dom_shocks = list(cfg["sign_restrictions"])
     n = len(names)
     scale = {"monetary": ("rate", 1.0), "risk_premium": ("fx", 1.0), "exchange_rate": ("fx", 1.0)}
 
     chol_cols = {"monetary": names.index("rate"), "exchange_rate": names.index("fx")}
     sign_cols = {s: nf + i for i, s in enumerate(dom_shocks)}
-    chol_draws, sign_draws, chol_fevd, sign_fevd, accepted = [], [], [], [], 0
-    for boot in vt.bootstrap_samples(fit, frame, cfg["bootstrap_draws"], rng, cfg["trend"]):
-        irf_c = vt.companion_irf(boot.coefs, vt.cholesky_impact(boot.sigma), horizon)
+    chol_draws, sign_draws, chol_fevd, sign_fevd, accepted, explosive = [], [], [], [], 0, 0
+    for boot in vt.bootstrap_samples(fit, frame, cfg["bootstrap_draws"], rng, trend):
+        explosive += vt.largest_root(boot.coefs) > 1
+        irf_c = level_irf(boot, vt.cholesky_impact(boot.sigma), horizon, levels)
         chol_fevd.append(vt.fevd(irf_c))
         chol_draws.append(normalise(irf_c, names, chol_cols, scale))
-        impact = identify_sign(boot, cfg, rng)
+        impact = identify_sign(boot, cfg, rng, levels)
         if impact is None:
             continue
         accepted += 1
-        irf_s = vt.companion_irf(boot.coefs, impact, horizon)
+        irf_s = level_irf(boot, impact, horizon, levels)
         sign_fevd.append(vt.fevd(irf_s))
         sign_draws.append(normalise(irf_s, names, {k: v for k, v in sign_cols.items() if k in scale}, scale))
     require(accepted >= cfg["min_accepted_draws"],
@@ -146,7 +166,7 @@ def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str, exog: np.ndarray | 
               for k, col in chol_cols.items()}
     rot_shocks = []
     for _ in range(200):
-        impact = identify_sign(fit, cfg, rng)
+        impact = identify_sign(fit, cfg, rng, levels)
         if impact is not None:
             rot_shocks.append(np.linalg.solve(impact, fit.residuals.T).T)
     require(len(rot_shocks) >= 50, f"{tag}: too few admissible rotations on the original sample")
@@ -158,6 +178,7 @@ def run(frame: pd.DataFrame, cfg: dict, lags: int, tag: str, exog: np.ndarray | 
 
     return dict(irf_chol=irf_chol, irf_sign=irf_sign, pass_through=pd.DataFrame(pt_rows), fevd=pd.DataFrame(fevd_rows),
                 shocks=shock_frame, accepted=accepted, lags=lags, n_obs=len(fit.residuals),
+                largest_root=vt.largest_root(fit.coefs), explosive_share=float(explosive / cfg["bootstrap_draws"]),
                 sample=[str(frame.index[0].date()), str(frame.index[-1].date())])
 
 
@@ -185,7 +206,7 @@ def main() -> int:
     cfg = yaml.safe_load((CONFIG / "svar.yaml").read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
     frame = build_dataset(cfg, cfg["sample"]["start"])
-    criteria = vt.information_criteria(frame, cfg["max_lags"], len(cfg["foreign"]), cfg["trend"])
+    criteria = vt.information_criteria(frame, cfg["max_lags"], len(cfg["foreign"]), trend=False)
     choice = {c: int(criteria[c].idxmin()) for c in ("aic", "bic", "hq")}
     criteria.to_csv(OUT / "lag_selection.csv")
     lags = choice[cfg["lag_criterion"]]
@@ -200,6 +221,9 @@ def main() -> int:
     # IMF publishes no T-bill yield for Nov-2008, so this variant starts in Dec-2008 (no interpolation)
     results["tbill_rate"] = run(build_dataset(cfg, cfg["tbill_start"], "rate_tbill"), cfg, lags, "tbill_rate")
 
+    results["log_levels"] = run(build_dataset(cfg, cfg["sample"]["start"], levels=True), cfg, cfg["log_level_lags"],
+                                "log_levels", levels=True)
+
     meta = {"lag_choice": choice, "lags_used": lags}
     for tag, res in results.items():
         folder = OUT / tag
@@ -207,7 +231,7 @@ def main() -> int:
         for key in ("irf_chol", "irf_sign", "pass_through", "fevd"):
             res[key].to_csv(folder / f"{key}.csv", index=False)
         res["shocks"].to_csv(folder / "structural_shocks.csv")
-        meta[tag] = {k: res[k] for k in ("accepted", "lags", "n_obs", "sample")}
+        meta[tag] = {k: res[k] for k in ("accepted", "lags", "n_obs", "sample", "largest_root", "explosive_share")}
     (OUT / "svar_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
     base = results["baseline"]

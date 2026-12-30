@@ -1,4 +1,4 @@
-# Series the goal or the paper asks for that could not be downloaded as specified, and what was done.
+# Series the project or Basal et al. (2016) call for that could not be downloaded as specified, and what was done.
 flags:
   - series: "Sovereign spread (UBI, República AFAP; EMBI Uruguay in Basal et al.)"
     status: NOT DOWNLOADED
@@ -29,7 +29,7 @@ flags:
     detail: "Pulp mills operate in free-trade zones; BCU customs export values by CIIU show a small paper/pulp share, so pulp gets a small weight in the commodity export-price index."
   - series: "US monthly activity, US 3-month rates after Oct-2025"
     status: NOT DOWNLOADED
-    detail: "FRED is unreachable from this machine; IMF MFS US rates end Oct-2025. The Fed policy rate comes from BIS (to Oct-2026). Monthly foreign activity covers Brazil and Argentina only."
+    detail: "The pipeline does not use FRED; IMF MFS US rates end Oct-2025. The Fed policy rate comes from BIS (to Oct-2026). Monthly foreign activity covers Brazil and Argentina only."
   - series: "China quarterly GDP growth before 2011"
     status: PARTIAL
     detail: "OECD publishes China q/q growth from 2011Q1; partner GDP drops China before 2011 and renormalises the weights (China's export share was small then)."

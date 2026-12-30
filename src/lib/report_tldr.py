@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .report_passthrough import MONTHS, WEAK_F, lp_weak_iv, svar_pass_through, SVAR_VARIANTS
+from .report_passthrough import LOG_LEVELS, MONTHS, WEAK_F, lp_weak_iv, svar_pass_through, SVAR_VARIANTS
 from .report_sections import basal_pt_bullet, monetary_bullet
 
 
@@ -13,15 +13,16 @@ def pass_through_bullet(f: dict) -> list[str]:
     weak = [m for m in MONTHS if lp[m].first_stage_f < WEAK_F]
     cpi_text = ", ".join(f"{cpi[m][0]:.2f}% at {m} months (68% band {cpi[m][1]:.2f} to {cpi[m][2]:.2f})" for m in MONTHS)
     return [
-        "- Exchange-rate pass-through to the CPI is partial and slow.",
+        "- Exchange-rate pass-through to the CPI is low over two years.",
         f"  After a risk-premium shock that weakens the peso by 1% on impact, the SVAR has the CPI higher by {cpi_text}.",
         f"  Local projections instrumented with the same shock give pass-through ratios of {lp[6].coef:.2f}, {lp[12].coef:.2f} "
         f"and {lp[24].coef:.2f}"
         + (f" (the instrument is weak at {' and '.join(str(m) for m in weak)} months; the weak-instrument-robust 68% set at "
            f"24 months is [{ar.loc[('pt_rp_iv', 24), 'low']:.2f}, {ar.loc[('pt_rp_iv', 24), 'high']:.2f}])." if weak else "."),
-        f"  The SVAR's own ratio ({svar.at[6, 'median']:.2f}, {svar.at[12, 'median']:.2f}, {svar.at[24, 'median']:.2f}) rises "
-        f"mostly because the depreciation fades to {svar.at[24, 'fx_median']:.2f} of its impact size by 24 months, and the "
-        f"24-month ratio ranges from {min(medians24):.2f} to {max(medians24):.2f} across specifications (section 4).",
+        f"  The SVAR's own ratio is {svar.at[6, 'median']:.2f}, {svar.at[12, 'median']:.2f} and {svar.at[24, 'median']:.2f}, and "
+        f"its 24-month value ranges from {min(medians24):.2f} to {max(medians24):.2f} across specifications in monthly changes.",
+        f"  The same SVAR in log levels is explosive and gives {svar_pass_through(LOG_LEVELS).at[24, 'median']:.2f}; "
+        "we do not rely on it (section 4).",
     ]
 
 

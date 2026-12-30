@@ -5,7 +5,7 @@ tbill_start: "2008-12-01"        # T-bill-rate robustness: IMF series has no val
 outlier_dummy_months: ["2008-10-01", "2008-11-01", "2008-12-01"]  # robustness: impulse dummies for 2008Q4
 max_lags: 12
 lag_criterion: aic               # chosen lag length; BIC/HQ choices reported and used as robustness
-trend: true
+log_level_lags: 3                # log-level variant (with a linear trend): the AIC choice in levels
 horizon: 36                      # months
 bootstrap_draws: 500
 rotations_per_draw: 5000         # candidate rotations tried per bootstrap draw

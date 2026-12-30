@@ -21,7 +21,8 @@ from lib.dsge_post import SHOCK_GROUPS  # noqa: E402
 from lib.plotting import plt  # noqa: E402
 from lib.report_expectations import forecast_bias, target_comparison, target_ranges  # noqa: E402
 from lib.report_facts import svar_irf  # noqa: E402
-from lib.report_passthrough import LP_VARIANTS, SVAR_VARIANTS, lp_weak_iv, svar_pass_through  # noqa: E402
+from lib.report_passthrough import (  # noqa: E402
+    LOG_LEVELS, LP_VARIANTS, SVAR_VARIANTS, band_gap, lp_weak_iv, svar_pass_through)  # noqa: E402
 from lib.report_robustness import ESTIMATED, QUARTER_OF, premium_counterfactuals  # noqa: E402
 from lib.report_tables import DSGE, LP, SVAR, dsge_pass_through, load_json, lp_row  # noqa: E402
 
@@ -110,7 +111,7 @@ def table_decomposition() -> None:
 
 
 def table_robustness() -> None:
-    names = {"baseline": "Baseline (AIC, 3 lags)", "bic_lags": "BIC, 1 lag", "post2007": "From September 2007",
+    names = {"baseline": "Baseline (monthly changes, 3 lags)", "bic_lags": "BIC, 1 lag", "post2007": "From September 2007",
              "tbill_rate": "T-bill rate, from December 2008", "dummies_2008q4": "2008Q4 impulse dummies"}
     lp_names = {"pt_rp_iv": "Risk-premium instrument", "pt_rp_iv_ex2008q4": "Risk-premium instrument, 2008Q4 dropped",
                 "pt_chol_iv": "Recursive exchange-rate instrument"}
@@ -118,6 +119,8 @@ def table_robustness() -> None:
     for tag, _ in SVAR_VARIANTS:
         path = svar_pass_through(tag)
         rows += estimate_rows(rf"\quad {names[tag]}", [quantile_cell(path.loc[m]) for m in MONTHS])
+    levels = svar_pass_through(LOG_LEVELS)
+    rows += estimate_rows(r"\quad Log levels with a trend, 3 lags (explosive)", [quantile_cell(levels.loc[m]) for m in MONTHS])
     rows.append(r"\multicolumn{4}{l}{\emph{LP-IV: estimate, 68\% Anderson--Rubin set, and first-stage $F$}} \\")
     weak = lp_weak_iv()
     for spec, _ in LP_VARIANTS:
@@ -412,6 +415,7 @@ def figure_pass_through() -> None:
         draw_band(ax, p.index, p.coef, p.coef - p.se, p.coef + p.se, ORANGE, "LP-IV", "--")
         month_axis(ax, 24)
         ax.set_title(title, loc="left")
+    axes[0].set_ylim(top=0.36)
     axes[0].legend(loc="upper left")
     s = svar_pass_through("baseline")
     p = pd.DataFrame({m: lp_row("cpi", "pt_rp_iv", m) for m in MONTHS}).T
@@ -439,15 +443,15 @@ def figure_monetary(estimates: list[dict]) -> None:
         restricted = entry["group"] == "restricted"
         ax.plot([low, high], [y, y], color=BLUE if restricted else ORANGE, lw=1.8)
         ax.plot(middle, y, "o" if restricted else "s", color=BLUE if restricted else ORANGE, ms=5.5)
-        ax.text(0.10, y, f"{middle:.2f}".replace("-", "−"), va="center", ha="right", fontsize=8, color=INK)
+        ax.text(0.21, y, f"{middle:.2f}".replace("-", "−"), va="center", ha="right", fontsize=8, color=INK)
     ax.axvline(0, color=MUTED, lw=0.7)
     ax.set_yticks(positions, [e["label"] for e in estimates])
     ax.tick_params(axis="y", length=0)
     ax.invert_yaxis()
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", visible=True)
-    ax.set_xlim(-0.75, 0.11)
-    ax.set_xticks(np.arange(-7, 1) / 10)
+    ax.set_xlim(-0.95, 0.22)
+    ax.set_xticks(np.arange(-9, 1) / 10)
     ax.set_xlabel("CPI after 12 months (%) per 1 pp higher policy rate on impact")
     save(fig, "fig_monetary")
 
@@ -573,15 +577,21 @@ def collect_values(inflation: pd.Series, monthly: pd.DataFrame, target: pd.DataF
         robust = weak.loc[("pt_rp_iv", m)]
         v |= {f"pt-svar-{m}": number(baseline.at[m, "median"]), f"pt-lp-{m}": number(ratio.coef),
               f"pt-lp-ar-{m}": band(robust["low"], robust["high"]), f"pt-lp-f-{m}": number(ratio.first_stage_f, 1)}
-        svar_level, lp_level = {}, {}
         for variable in ("cpi", "fx"):
             s, p = svar_irf("baseline", "sign", "risk_premium", variable, m), lp_row(variable, "rp_shock_iv", m)
-            svar_level[variable], lp_level[variable] = s["median"], p.coef
+            if max(s.p16 - (p.coef + p.se), (p.coef - p.se) - s.p84) > 0:
+                raise ValueError(f"the paper says the SVAR and LP-IV bands for {variable} overlap at {m} months")
             v |= {f"{variable}-svar-{m}": number(s["median"]), f"{variable}-svar-band-{m}": band(s.p16, s.p84),
                   f"{variable}-lp-{m}": number(p.coef), f"{variable}-lp-band-{m}": band(p.coef - p.se, p.coef + p.se)}
-        numerator = np.log(svar_level["cpi"] / lp_level["cpi"])
-        denominator = np.log(lp_level["fx"] / svar_level["fx"])
-        v[f"gap-fx-share-{m}"] = f"{100 * denominator / (numerator + denominator):.0f}"
+        if band_gap(baseline, ratio, m) > 0:
+            raise ValueError(f"the paper says the SVAR and LP-IV pass-through bands overlap at {m} months")
+    v["pt-chol-f-12"] = number(lp_row("cpi", "pt_chol_iv", 12).first_stage_f, 1)
+    recursive = pd.read_csv(SVAR / "baseline" / "pass_through.csv").set_index(["identification", "shock", "horizon"])
+    main_24 = [baseline.at[24, "median"], recursive.at[("cholesky", "exchange_rate", 24), "median"],
+               lp_row("cpi", "pt_rp_iv", 24).coef, lp_row("cpi", "pt_fx_obs_iv", 24).coef]
+    if max(main_24) > 0.12:
+        raise ValueError("the paper says pass-through at two years is about a tenth or less")
+    v |= {"pt-min-24": number(min(main_24)), "pt-max-24": number(max(main_24))}
     for tag in ("basal_taylor", "basal_mccallum"):
         path = dsge_pass_through(tag)
         short = tag.removeprefix("basal_")
@@ -597,8 +607,15 @@ def collect_values(inflation: pd.Series, monthly: pd.DataFrame, target: pd.DataF
         if middle >= 0:
             raise ValueError(f"{entry['key']}: the paper says prices fall after a tightening")
         v |= {f"mon-{entry['key']}": number(middle), f"mon-{entry['key']}-abs": number(abs(middle)), f"mon-{entry['key']}-band": band(low, high, digits), f"mon-{entry['key']}-24": number(entry[24][0])}
-    v["chol-activity-6"] = number(svar_irf("baseline", "chol", "chol_rate", "activity", 6)["median"])
-    v["rate-svar-1"] = number(svar_irf("baseline", "sign", "monetary", "rate", 1)["median"])
+    restricted = {e["key"]: e[12][0] for e in estimates if e["group"] == "restricted"}
+    if max(restricted, key=restricted.get) != "svar" or min(restricted, key=restricted.get) != "svar_tbill":
+        raise ValueError("the paper says the call-rate SVAR gives the weakest and the T-bill SVAR the strongest price response")
+    v |= {"mon-weakest": number(max(restricted.values())), "mon-strongest": number(min(restricted.values()))}
+    activity = svar_irf("baseline", "chol", "chol_rate", "activity", 6)
+    if not activity.p16 < 0 < activity.p84:
+        raise ValueError("the paper says the recursive SVAR shows no clear effect on activity")
+    v |= {"chol-activity-6": number(activity["median"]), "chol-activity-band-6": band(activity.p16, activity.p84)}
+    v |= {f"rate-svar-{m}": number(svar_irf("baseline", "sign", "monetary", "rate", m)["median"]) for m in (1, 6)}
     irf = pd.read_csv(DSGE / "basal_taylor" / "irf_posterior.csv")
     rate = irf[(irf.shock == "e_R") & (irf.variable == "R_obs")].set_index("horizon")["mean"]
     v |= {"rate-dsge-1": number(rate[1] / rate[0]), "rate-dsge-4": number(rate[4] / rate[0])}
@@ -615,6 +632,13 @@ def collect_values(inflation: pd.Series, monthly: pd.DataFrame, target: pd.DataF
     for tag in ("basal_mccallum", "basal_taylor_splice"):
         v[f"psi1-{tag.removeprefix('basal_')}"] = number(pd.read_csv(DSGE / tag / "posterior_params.csv").set_index("name").at["psi1", "post_mean"], 3)
     taylor, mccallum = summary["basal_taylor"], summary["basal_mccallum"]
+    last_stage = [s["convergence"]["last_stage"]["mpsrf"] for tag, s in summary.items() if tag.startswith("basal")]
+    if min(last_stage) < taylor["convergence"]["threshold"]:
+        raise ValueError("the paper says every Basal variant fails the MPSRF on the last stage alone")
+    failing = [s for tag, s in summary.items() if tag.startswith("basal") and not s["convergence"]["passed"]]
+    acceptance = [s["mh"][f"acceptance_chain{c}"] for s in failing for c in (1, 2)]
+    v |= {"mpsrf3-min": number(min(last_stage), 3), "mpsrf3-max": number(max(last_stage), 3),
+          "accept-min": number(min(acceptance)), "accept-max": number(max(acceptance))}
     v |= {"mpsrf-taylor": number(taylor["convergence"]["mpsrf"], 3), "mpsrf-splice": number(summary["basal_taylor_splice"]["convergence"]["mpsrf"], 3),
           "ess-taylor": f"{taylor['convergence']['min_ess']:.0f}",
           "mdd-laplace": number(taylor["mh"]["log_mdd_laplace"] - mccallum["mh"]["log_mdd_laplace"], 1),
@@ -632,8 +656,29 @@ def collect_values(inflation: pd.Series, monthly: pd.DataFrame, target: pd.DataF
         raise ValueError("the paper says no state-dependence test survives a Bonferroni correction")
     v |= {"state-tests": str(len(states)), "state-p-min": number(smallest), "state-bonferroni": number(0.05 / len(states), 4)}
     meta = load_json(SVAR / "svar_meta.json")["baseline"]
+    checks = load_json(ROOT / "output" / "data" / "build_checks.json")
+    v |= {"core-gap": number(checks["cpi"]["core_x_vs_ine_vfcta_max_pp"], 4), "gfcf-corr": number(checks["gfcf_overlap_yoy_corr"])}
     v |= {"svar-accepted": str(meta["accepted"]), "svar-n": str(meta["n_obs"]), "lp-n-6": str(int(lp_row("cpi", "pt_rp_iv", 6).n_obs)),
           "lp-n-24": str(int(lp_row("cpi", "pt_rp_iv", 24).n_obs))}
+
+    # log-level SVAR: the paper says it is explosive and that its ratios converge across shocks by 24 months
+    levels = svar_pass_through(LOG_LEVELS)
+    by_shock = pd.read_csv(SVAR / LOG_LEVELS / "pass_through.csv").set_index(["horizon", "identification", "shock"])["median"]
+    late, early = by_shock.loc[24], by_shock.loc[6]
+    if late.max() - late.min() > 0.5 * (early.max() - early.min()):
+        raise ValueError("the paper says the log-level SVAR ratios converge across shocks by 24 months")
+    metas = load_json(SVAR / "svar_meta.json")
+    roots = [metas[tag]["largest_root"] for tag, _ in SVAR_VARIANTS]
+    if max(roots) >= 1 or metas[LOG_LEVELS]["largest_root"] <= 1 or metas[LOG_LEVELS]["lags"] != meta["lags"]:
+        raise ValueError("the paper says only the log-level SVAR is explosive, with the same lag length as the baseline")
+    v |= {f"lvl-pt-{m}": number(levels.at[m, "median"]) for m in MONTHS}
+    v |= {"lvl-cpi-24": number(levels.at[24, "cpi_median"]), "lvl-fx-24": number(levels.at[24, "fx_median"]),
+          "lvl-root": number(metas[LOG_LEVELS]["largest_root"], 3),
+          "lvl-explosive": f"{100 * metas[LOG_LEVELS]['explosive_share']:.0f}",
+          "root-base": number(meta["largest_root"], 3), "explosive-base": number(100 * meta["explosive_share"], 1),
+          "root-min": number(min(roots), 3), "root-max": number(max(roots), 3),
+          "ratio6-min": number(early.min()), "ratio6-max": number(early.max()),
+          "ratio24-min": number(late.min()), "ratio24-max": number(late.max())}
 
     fevd = pd.read_csv(SVAR / "baseline" / "fevd.csv")
     shares = fevd[(fevd.identification == "sign") & (fevd.horizon == 12)].set_index("shock")["median"]

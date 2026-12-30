@@ -49,6 +49,10 @@ The DSGE stage is the slow one: four models are estimated by Metropolis-Hastings
 
 ## Requirements
 
+Run `make nix` to set up Nix and direnv step by step.
+It explains each tool, asks before every change, and skips what you already have.
+It works on Apple Silicon Macs and 64-bit Linux, including WSL2; Intel Macs are not supported.
+
 - [Nix](https://nixos.org/) with flakes enabled, plus [direnv](https://direnv.net/) (optional).
   `direnv allow` (or `nix develop`) enters a shell with everything below; `flake.lock` pins the versions.
   - Octave 11.3 with the Octave Forge packages `statistics` and `datatypes`, which Dynare needs under Octave.

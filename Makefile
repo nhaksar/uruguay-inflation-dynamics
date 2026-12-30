@@ -1,6 +1,7 @@
 # Uruguay inflation dynamics: one command rebuilds everything.
 #   make all        data -> DSGE (Dynare/Octave) -> SVAR -> local projections -> report
 #   make download   fetch missing raw files; `make refresh` re-downloads everything (new vintage)
+#   make nix        guided setup of the requirements below: Nix, direnv and nix-direnv
 # Requirements: the Nix dev shell in flake.nix (`direnv allow` or `nix develop`): uv, Octave 11 + Dynare 7.1,
 #               Octave Forge packages datatypes and statistics (see README).
 # Written for GNU make 3.81 (the macOS default): no grouped targets; multi-output steps use one
@@ -17,7 +18,7 @@ DSGE_STAMP := output/dsge/.estimated
 DSGE_TAGS := basal_taylor basal_mccallum basal_taylor_splice gm
 DSGE_EXPORTS := $(foreach t,$(DSGE_TAGS),output/dsge/$(t)/posterior_params.csv)
 
-.PHONY: all download refresh data dsge svar lp report paper test
+.PHONY: all download refresh data dsge svar lp report paper test nix Nix
 
 all: report
 
@@ -111,3 +112,8 @@ paper: report/paper/paper.pdf
 
 test:
 	uv run pytest -q
+
+# ---------------- setup ----------------
+# Both spellings, because nix/ is also a folder and macOS would match `make Nix` to it.
+nix Nix:
+	@scripts/setup-nix.sh
